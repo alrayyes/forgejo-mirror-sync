@@ -52,7 +52,7 @@ pre-commit:
       exclude:
         - "CHANGELOG.md"
         - ".claude/**"
-      run: vale {staged_files}
+      run: ./scripts/vale.sh {staged_files}
 
     # Pinned by digest rather than `latest`, like any other container
     # image — dependencies.md's rule applies to an image named in a hook
