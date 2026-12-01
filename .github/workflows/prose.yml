@@ -17,6 +17,7 @@ on:
       - "**/*.md"
       - .vale.ini
       - .ltex.json
+      - .github/ltex/**
       - styles/**
       - scripts/lint-*.sh
       - scripts/vale.sh
@@ -37,8 +38,9 @@ concurrency:
   group: prose-${{ github.ref }}
   cancel-in-progress: true
 
-# ltex-ls-plus is pinned inside scripts/lint-mechanics.sh instead, so the
-# hook and this workflow cannot install different versions of it.
+# The ltex image is pinned in .github/ltex/Dockerfile and run by
+# scripts/lint-mechanics.sh, so the hook and this workflow cannot use
+# different versions of it.
 
 jobs:
   # Mechanics: grammar, spelling, the phonetic article. These have a right

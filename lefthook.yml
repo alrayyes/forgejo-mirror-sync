@@ -122,8 +122,8 @@ pre-push:
     - name: vale
       run: bun run lint:prose
 
-    # Grammar and spelling. Left out of pre-commit on the grounds that it is a
-    # ~300 MB download, which it is — but it caches outside the repository.
+    # Grammar and spelling. Left out of pre-commit on the grounds that it
+    # starts a JVM from an image that has to be pulled once, which it does.
     # It takes only the Markdown in the push (a change to .ltex.json or the
     # script checks all of it), so a push with no prose never starts the JVM.
     # CI checks everything.
@@ -132,6 +132,7 @@ pre-push:
         - "*.md"
         - ".ltex.json"
         - "scripts/lint-mechanics.sh"
+        - ".github/ltex/Dockerfile"
       run: ./scripts/lint-mechanics.sh {push_files}
 
     # Unconditional: the check nothing gets past regardless of what changed,
