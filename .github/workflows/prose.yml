@@ -52,7 +52,7 @@ jobs:
     # ltex-cli-plus is already on PATH and scripts/lint-mechanics.sh skips
     # its own download.
     container:
-      image: ghcr.io/alrayyes/ltex-cli-plus@sha256:ca09e576c9451b643abd0a6f52896f0a466bb16fc3ea64d246f58ee5bb278fe5 # 18.7.0
+      image: ghcr.io/alrayyes/ltex-cli-plus:19.0.0@sha256:b24ff837b96358d13f087c5d9cedd21ae6fe7f2f4478539c6900668e846ca2e5
     steps:
       - name: Install checkout's and the script's own dependencies
         # The image only carries ltex-cli-plus. git is what the script uses
