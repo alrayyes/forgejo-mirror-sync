@@ -40,7 +40,7 @@ jobs:
         # is the check that a file was committed unformatted.
         run: gofmt -l . | (! grep .)
       - name: the secret scan reads a pull request's commits
-        run: ./scripts/test-secret-scan.sh && shellcheck scripts/test-secret-scan.sh
+        run: ./scripts/test-secret-scan.sh && shellcheck scripts/test-secret-scan.sh scripts/fail-on-git-error.sh
 
   test:
     runs-on: ubuntu-24.04
