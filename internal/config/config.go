@@ -13,7 +13,7 @@ import (
 // writes into a fresh config file.
 const (
 	DefaultGitHubOwner  = "alrayyes"
-	DefaultForgejoOwner = "alrayyes"
+	DefaultForgejoOwner = "personal-github"
 )
 
 // Config is forgejo-mirror-sync's full set of settings.

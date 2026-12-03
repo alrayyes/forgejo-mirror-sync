@@ -11,7 +11,7 @@
 [![Licence: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
 Finds `alrayyes`'s public, non-fork GitHub repos that have no pull mirror
-under the `alrayyes` user namespace on git.higherlearning.eu yet, creates
+in the `personal-github` organisation on git.higherlearning.eu yet, creates
 one for each, and fixes any archived-state mismatch on mirrors that already
 exist. GitHub is always the source of truth; nothing here ever writes back
 to GitHub.
@@ -47,8 +47,8 @@ machine it runs on; it never handles a credential itself.
 - **[`gh`](https://cli.github.com)**, already authenticated as the account
   that owns the GitHub repos.
 - **[`tea`](https://forgejo.org/docs/next/user/tea/)**, already
-  authenticated against git.higherlearning.eu with write access to your
-  own namespace there.
+  authenticated against git.higherlearning.eu with write access to
+  the `personal-github` organisation there.
 
 ## Reports
 
@@ -84,7 +84,7 @@ it happen.
 
 ```text
 --github-owner string    GitHub account to read public repos from (default "alrayyes")
---forgejo-owner string   Forgejo namespace mirrors live under (default "alrayyes")
+--forgejo-owner string   Forgejo namespace mirrors live under (default "personal-github")
 --dry-run                Print the plan and exit; never prompts, never writes
 --yes, -y                Skip the confirmation prompt (for a later scripted run)
 --verbose                Log why each repo was skipped and the exact API calls made

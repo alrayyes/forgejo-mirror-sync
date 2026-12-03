@@ -8,6 +8,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestDefaultForgejoOwnerIsTheMirrorOrganisation(t *testing.T) {
+	assert.Equal(t, "personal-github", config.DefaultForgejoOwner)
+}
+
 func TestConfig_ValidateAcceptsBothOwnersSet(t *testing.T) {
 	t.Parallel()
 
