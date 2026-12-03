@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.5](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.4...v0.4.5) (2026-12-03)
+
+
+### Bug Fixes
+
+* **deps:** Bump go.yaml.in/yaml/v3 ([#85](https://github.com/alrayyes/forgejo-mirror-sync/issues/85)) ([b4a51c9](https://github.com/alrayyes/forgejo-mirror-sync/commit/b4a51c9cc90273c2afcc61cfb13cafa429c87692))
+
 ## [0.4.4](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.3...v0.4.4) (2026-11-16)
 
 
