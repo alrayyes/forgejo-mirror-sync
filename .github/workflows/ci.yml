@@ -39,6 +39,8 @@ jobs:
         # golangci-lint's formatter reports rather than rewrites here; this
         # is the check that a file was committed unformatted.
         run: gofmt -l . | (! grep .)
+      - name: the secret scan reads a pull request's commits
+        run: ./scripts/test-secret-scan.sh && shellcheck scripts/test-secret-scan.sh
 
   test:
     runs-on: ubuntu-24.04

@@ -103,6 +103,9 @@ pre-push:
     - name: gomod-tidy
       run: ./scripts/go-docker.sh go mod tidy -diff
 
+    - name: test-secret-scan
+      run: ./scripts/test-secret-scan.sh
+
     - name: goreleaser-check
       run: goreleaser check
 
