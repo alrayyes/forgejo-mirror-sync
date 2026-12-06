@@ -291,6 +291,8 @@ jobs:
   reports:
     needs: test
     runs-on: ubuntu-24.04
+    outputs:
+      pages-artifact: ${{ steps.pages-artifact.outputs.name }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -305,9 +307,16 @@ jobs:
         run: ./scripts/build-reports-site.sh test-output
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      # Passed on as an output, so rerunning only the deploy still asks for the
+      # artifact that was uploaded.
+      - id: pages-artifact
+        run: echo "name=github-pages-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
+          # Named per attempt: a rerun keeps the earlier attempt's artifact, and
+          # deploy-pages fails when two share a name.
+          name: ${{ steps.pages-artifact.outputs.name }}
           path: site
 
   # A repo has one Pages deployment. It waits for every other job in this
@@ -340,6 +349,8 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.reports.outputs.pages-artifact }}
       - name: check the reports are served
         # The deploy succeeds even when the path is wrong, so fetch the real
         # file. Retries cover the CDN catching up to the new version.
