@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.6](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.5...v0.4.6) (2026-12-06)
+
+
+### Bug Fixes
+
+* **ci:** name the Pages artifact per attempt so a re-run can deploy ([#96](https://github.com/alrayyes/forgejo-mirror-sync/issues/96)) ([46ad533](https://github.com/alrayyes/forgejo-mirror-sync/commit/46ad533526e7107f8dce18812c13e2086e27a74f))
+
 ## [0.4.5](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.4...v0.4.5) (2026-12-03)
 
 
