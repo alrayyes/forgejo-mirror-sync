@@ -39,7 +39,7 @@ machine it runs on; it never handles a credential itself.
 
 - **Go 1.26.9 or newer.**
 - **[bun](https://bun.sh)**, for the tooling that isn't Go — commitlint,
-  Prettier, markdownlint, and the [lefthook](https://lefthook.dev) that
+  Biome, markdownlint, and the [lefthook](https://lefthook.dev) that
   runs the git hooks. There's a `package.json`, but nothing here is
   JavaScript; it exists only so those tools resolve and stay pinned.
 - **[golangci-lint](https://golangci-lint.run)**, pinned in

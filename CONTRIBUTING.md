@@ -14,7 +14,7 @@
   hadolint both need, for the shipped image itself (see the README's
   Docker section).
 - **[bun](https://bun.sh)** for the tooling that isn't Go — commitlint,
-  Prettier, markdownlint, and the [lefthook](https://lefthook.dev) that runs
+  Biome, markdownlint, and the [lefthook](https://lefthook.dev) that runs
   the git hooks. There's a `package.json`, but nothing here is JavaScript;
   it exists only so those tools resolve and stay pinned.
 - **[Vale](https://vale.sh)** needs nothing installed: `scripts/vale.sh` runs
@@ -75,7 +75,7 @@ goreleaser check
 docker run --rm -i -v "$(pwd)/.hadolint.yaml:/.hadolint.yaml" \
   hadolint/hadolint@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d < Dockerfile
 
-bun run format:check       # prettier --check, add --write to fix
+bun run format:check       # biome format, add --write to fix
 bun run lint:md
 bun run lint:prose         # vale
 bun run lint:mechanics     # ltex-cli-plus, every document
