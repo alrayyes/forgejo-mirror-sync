@@ -2,7 +2,7 @@
 # Assembles site/reports/ from the test job's junit.xml and coverage.out, in
 # the layout rules/published-reports.md describes. CI runs it on every pull
 # request so a broken conversion fails before the merge; only the deploy is
-# main-only.
+# main-only. The coverage HTML is the ReportGenerator step's in ci.yml.
 #
 # usage: build-reports-site.sh <dir holding junit.xml and coverage.out>
 set -euo pipefail
@@ -25,8 +25,6 @@ cp "$in/coverage.out" "$out/coverage/coverage.out"
 go run github.com/boumenot/gocover-cobertura@v1.5.0 \
   <"$in/coverage.out" >"$out/coverage/coverage.xml"
 grep -q '<coverage ' "$out/coverage/coverage.xml"
-
-go tool cover -html="$in/coverage.out" -o "$out/coverage/index.html"
 
 cat >"$out/index.html" <<HTML
 <!doctype html>
