@@ -55,7 +55,8 @@ machine it runs on; it never handles a credential itself.
 Every push to `main` with a green pipeline publishes its reports:
 
 - [Test results][tests] (JUnit XML)
-- [Coverage][coverage] (HTML), with the [Cobertura XML][cobertura], and the
+- [Coverage][coverage] (HTML, built by `ReportGenerator`: a summary and a
+  sortable table), with the [Cobertura XML][cobertura], and the
   [Go cover profile][profile]
 
 [tests]: https://apis.ryankes.eu/forgejo-mirror-sync/reports/tests/unit.xml

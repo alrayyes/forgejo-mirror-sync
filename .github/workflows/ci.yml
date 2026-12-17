@@ -41,6 +41,8 @@ jobs:
         run: gofmt -l . | (! grep .)
       - name: the secret scan reads a pull request's commits
         run: ./scripts/test-secret-scan.sh && shellcheck scripts/test-secret-scan.sh scripts/fail-on-git-error.sh
+      - name: the coverage page is ReportGenerator's
+        run: ./scripts/test-coverage-report.sh && shellcheck scripts/test-coverage-report.sh
 
   test:
     runs-on: ubuntu-24.04
@@ -305,6 +307,19 @@ jobs:
           path: test-output
       - name: assemble site/reports
         run: ./scripts/build-reports-site.sh test-output
+      # The stock `go tool cover -html` page opens on one file with no total,
+      # a legend over its first line and no viewport tag. ReportGenerator
+      # builds a summary and a sortable table from the Cobertura file.
+      - name: build the coverage page
+        uses: danielpalme/ReportGenerator-GitHub-Action@fd404d06b34ea07a99ad9bf691bfc0b2cb9fcdb4 # 5.6.3
+        with:
+          reports: site/reports/coverage/coverage.xml
+          targetdir: site/reports/coverage
+          reporttypes: Html_Light
+      - name: check the coverage page
+        run: |
+          grep -q 'viewport' site/reports/coverage/index.html
+          grep -qi 'line coverage' site/reports/coverage/index.html
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       # Passed on as an output, so rerunning only the deploy still asks for the
