@@ -19,6 +19,7 @@ rm -rf site
 mkdir -p "$out/tests" "$out/coverage"
 
 cp "$in/junit.xml" "$out/tests/unit.xml"
+python3 "$(dirname "$0")/tests-index.py" "$out/tests"
 cp "$in/coverage.out" "$out/coverage/coverage.out"
 
 # Pinned exact: this is the one non-Go-module tool the job runs.
