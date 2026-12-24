@@ -43,6 +43,12 @@ jobs:
         run: ./scripts/test-secret-scan.sh && shellcheck scripts/test-secret-scan.sh scripts/fail-on-git-error.sh
       - name: the coverage page is ReportGenerator's
         run: ./scripts/test-coverage-report.sh && shellcheck scripts/test-coverage-report.sh
+      # Report-only: prints functions nothing reaches that .deadcode-allow
+      # doesn't list. A finding passes, a broken run fails. Not a hook.
+      - name: deadcode (report-only)
+        run: scripts/deadcode-report
+      - name: the dead-code report's cases
+        run: sh scripts/test-deadcode-report && shellcheck scripts/deadcode-report scripts/test-deadcode-report
 
   test:
     runs-on: ubuntu-24.04
