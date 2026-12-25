@@ -131,6 +131,12 @@ docker run --rm \
 binary pair for that one architecture; `arm64` is a real gap, not an
 oversight (see the `Dockerfile`'s own comment).
 
+## Go patch releases
+
+A daily job opens a pull request when a Go patch release ships, moving
+`go.mod` and the Go image pins. A new minor is moved by hand. The job needs the
+`RELEASE_TOKEN` secret.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the toolchain, the hooks, and
