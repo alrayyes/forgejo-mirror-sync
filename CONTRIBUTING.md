@@ -2,7 +2,8 @@
 
 ## Getting set up
 
-- **Go 1.26.9 or newer**, for writing and building the code itself — the
+- **Go**, the version in `go.mod` or newer
+  — for writing and building the code itself — the
   hooks below don't need it on your `PATH`.
 - **Docker.** `gofmt`, `golangci-lint`, `go mod edit -fmt`,
   `go mod tidy -diff` and `go test` all run inside pinned images
