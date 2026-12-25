@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.9](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.8...v0.4.9) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ci:** keep the go bump test out of the real repo ([#119](https://github.com/alrayyes/forgejo-mirror-sync/issues/119)) ([281e14b](https://github.com/alrayyes/forgejo-mirror-sync/commit/281e14b0ead936ae2ca2476dec253e7d5753c89b)), refs [#118](https://github.com/alrayyes/forgejo-mirror-sync/issues/118)
+
 ## [0.4.8](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.7...v0.4.8) (2026-12-25)
 
 
