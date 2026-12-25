@@ -37,7 +37,7 @@ machine it runs on; it never handles a credential itself.
 
 ## Requirements
 
-- **Go 1.26.9 or newer.**
+- **The Go version in `go.mod`, or newer.**
 - **[bun](https://bun.sh)**, for the tooling that isn't Go — commitlint,
   Biome, markdownlint, and the [lefthook](https://lefthook.dev) that
   runs the git hooks. There's a `package.json`, but nothing here is
@@ -130,6 +130,12 @@ docker run --rm \
 **`linux/amd64` only for now** — the image bakes in a pinned `gh`/`tea`
 binary pair for that one architecture; `arm64` is a real gap, not an
 oversight (see the `Dockerfile`'s own comment).
+
+## Go patch releases
+
+A daily job opens a pull request when a Go patch release ships, moving
+`go.mod` and the Go image pins. A new minor is moved by hand. The job needs the
+`RELEASE_TOKEN` secret.
 
 ## Contributing
 
