@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.10](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.9...v0.4.10) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** Bump golang.org/x/text from 0.28.0 to 0.39.0 ([#125](https://github.com/alrayyes/forgejo-mirror-sync/issues/125)) ([032b163](https://github.com/alrayyes/forgejo-mirror-sync/commit/032b163fe352001d17e3dd8e18e55796db6219a7))
+
 ## [0.4.9](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.8...v0.4.9) (2026-12-25)
 
 
