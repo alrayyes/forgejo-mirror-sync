@@ -42,6 +42,13 @@ path, and SHALL treat only a path that doesn't exist as no config file.
 - **THEN** the system reports an error and does not attempt to list or mutate
   any repo
 
+#### Scenario: A link that points nowhere
+
+- **WHEN** the config file, or a directory above it, is a symlink to something
+  that doesn't exist
+- **THEN** the system reports an error and does not attempt to list or mutate
+  any repo
+
 ### Requirement: The config file overrides built-in defaults
 
 The system SHALL prefer a setting's value in the config file over its

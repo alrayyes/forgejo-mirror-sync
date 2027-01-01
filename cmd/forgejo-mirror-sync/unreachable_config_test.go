@@ -31,6 +31,34 @@ func TestReadConfigFile_StopsOnAnUnreachableFile(t *testing.T) {
 	assert.Contains(t, err.Error(), filepath.Join(home, configRelPath))
 }
 
+// A link that points nowhere is a config file someone meant to be read.
+//
+// Not t.Parallel(), as above.
+func TestReadConfigFile_StopsOnADanglingLink(t *testing.T) {
+	for name, link := range map[string]func(path string) string{
+		"the file":             func(path string) string { return path },
+		"its directory":        filepath.Dir,
+		"the config directory": func(path string) string { return filepath.Dir(filepath.Dir(path)) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			home := filepath.Join(t.TempDir(), "config")
+			t.Setenv("XDG_CONFIG_HOME", home)
+			t.Setenv("XDG_CONFIG_DIRS", t.TempDir())
+			xdg.Reload()
+			t.Cleanup(xdg.Reload)
+
+			at := link(filepath.Join(home, configRelPath))
+			require.NoError(t, os.MkdirAll(filepath.Dir(at), 0o750))
+			require.NoError(t, os.Symlink(filepath.Join(t.TempDir(), "gone"), at))
+
+			_, _, err := readConfigFile(viper.New())
+
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), filepath.Join(home, configRelPath))
+		})
+	}
+}
+
 // Not t.Parallel(), as above.
 func TestReadConfigFile_WithoutOne(t *testing.T) {
 	for name, setUp := range map[string]func(t *testing.T, home string){

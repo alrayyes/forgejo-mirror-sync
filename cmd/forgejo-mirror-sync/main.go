@@ -178,13 +178,27 @@ func findConfigFile() (path string, exists bool, err error) {
 		switch _, err := os.Stat(candidate); {
 		case err == nil:
 			return candidate, true, nil
-		case errors.Is(err, fs.ErrNotExist), errors.Is(err, syscall.ENOTDIR):
+		case (errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR)) && !dangling(candidate):
 		default:
 			return candidate, false, fmt.Errorf("reading config file %s: %w", candidate, err)
 		}
 	}
 
 	return filepath.Join(xdg.ConfigHome, configRelPath), false, nil
+}
+
+// dangling reports whether path is missing because a symlink on the way to it
+// points nowhere.
+func dangling(path string) bool {
+	for ; path != filepath.Dir(path); path = filepath.Dir(path) {
+		if _, err := os.Lstat(path); err == nil {
+			_, err = os.Stat(path)
+
+			return err != nil
+		}
+	}
+
+	return false
 }
 
 func relevantEnvSet() bool {
