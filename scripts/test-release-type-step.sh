@@ -101,6 +101,10 @@ title() {
 	cat "$tmp/out"
 	failed=1
 }
+# Branch protection requires the check by its job's name.
+grep -qx '  pr-title:' "$root/.github/workflows/pr-title.yml" ||
+	{ echo 'FAIL: the title check is not named pr-title'; failed=1; }
+
 title fail 'title: fix on docs' README.md
 title pass 'title: fix on code' cmd/main.go
 title fail 'title: a space in a name makes no logic path' 'docs/a cmd/b.md'
