@@ -2,7 +2,9 @@ package cigates_test
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -34,13 +36,12 @@ func TestDependabotWatchesEveryDockerfile(t *testing.T) {
 		}
 	}
 
-	for _, pattern := range []string{"../../Dockerfile", "../../.github/*/Dockerfile"} {
-		found, err := filepath.Glob(pattern)
-		require.NoError(t, err)
-		require.NotEmpty(t, found, pattern)
+	tracked, err := exec.CommandContext(t.Context(), "git", "-C", "../..", "ls-files", "*Dockerfile*").Output()
+	require.NoError(t, err)
+	require.NotEmpty(t, tracked)
 
-		for _, dockerfile := range found {
-			assert.Contains(t, watched, filepath.Dir(dockerfile), "%s has no docker entry", dockerfile)
-		}
+	for dockerfile := range strings.FieldsSeq(string(tracked)) {
+		assert.Contains(t, watched, filepath.Join("../..", filepath.Dir(dockerfile)),
+			"%s has no docker entry", dockerfile)
 	}
 }
