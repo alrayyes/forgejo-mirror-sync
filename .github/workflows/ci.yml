@@ -392,6 +392,7 @@ jobs:
       - docker
       - gomod
       - govulncheck
+      - bun-audit
       - goreleaser-check
       - prose
       - reports
