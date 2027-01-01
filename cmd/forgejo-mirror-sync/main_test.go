@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -28,6 +29,21 @@ type scriptedRunner struct {
 	creates      []string        // repo_name pulled from each POST /repos/migrate body
 	patches      []string        // "name=archived" pulled from each PATCH body
 	failCreate   map[string]bool // repo names whose CreateMirror call should error
+}
+
+// Capture answers tea the way `tea api -i` does: exit 0, status on stderr.
+func (s *scriptedRunner) Capture(ctx context.Context, name string, args ...string) ([]byte, []byte, error) {
+	out, err := s.Run(ctx, name, append(args[:1:1], args[2:]...)...)
+
+	status := "HTTP/2.0 200 OK\n"
+	switch {
+	case slices.Contains(args, "POST"):
+		status = "HTTP/2.0 201 Created\n"
+	case slices.Contains(args, "PATCH"):
+		out = []byte(args[len(args)-1]) // the repo echoes the flag sent
+	}
+
+	return out, []byte(status), err
 }
 
 func (s *scriptedRunner) Run(_ context.Context, name string, args ...string) ([]byte, error) {
