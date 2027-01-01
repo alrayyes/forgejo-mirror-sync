@@ -76,6 +76,18 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      # internal/forgejo's contract test drives the real tea the image ships,
+      # at the Dockerfile's version and checksum, so a bump is tested.
+      - name: Install the Dockerfile's tea
+        run: |
+          version=$(sed -n 's/^ARG TEA_VERSION=//p' Dockerfile)
+          sha=$(sed -n 's/^ARG TEA_SHA256=//p' Dockerfile)
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/tea.xz" "https://gitea.com/gitea/tea/releases/download/v$version/tea-$version-linux-amd64.xz"
+          echo "$sha  $RUNNER_TEMP/tea.xz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/tea-bin"
+          xz -dc "$RUNNER_TEMP/tea.xz" > "$RUNNER_TEMP/tea-bin/tea"
+          chmod +x "$RUNNER_TEMP/tea-bin/tea"
+          echo "$RUNNER_TEMP/tea-bin" >> "$GITHUB_PATH"
       - name: go test
         # -coverpkg=./..., not the default: without it, coverage only counts
         # each package's own tests, and a thin handler package under-reports

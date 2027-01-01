@@ -27,3 +27,13 @@ func TestExec_WrapsFailureWithFirstStderrLine(t *testing.T) {
 	assert.Contains(t, err.Error(), "first line")
 	assert.NotContains(t, err.Error(), "second line")
 }
+
+// `tea api -i` prints the status and headers before it can fail.
+func TestExec_KeepsTheCauseAfterAPrintedStatusLine(t *testing.T) {
+	t.Parallel()
+
+	_, err := runner.Exec{}.Run(context.Background(), "sh", "-c",
+		"printf 'HTTP/1.1 200 OK\\nServer: x\\n\\nunexpected EOF\\n' >&2; exit 1")
+
+	require.ErrorContains(t, err, "unexpected EOF")
+}
