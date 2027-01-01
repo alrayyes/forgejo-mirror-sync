@@ -316,9 +316,12 @@ jobs:
       - name: bun install
         # Frozen, so a drifted lockfile fails the job rather than silently
         # resolving to something nobody committed.
+        env:
+          LEFTHOOK: "0"
         run: bun install --frozen-lockfile
       - name: biome format
         run: bun run format:check
+      - run: bun run sort-package-json:check
       - name: markdownlint
         run: bun run lint:md
 
@@ -341,6 +344,8 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
+        env:
+          LEFTHOOK: "0"
       - name: commitlint
         run: |
           bunx commitlint \

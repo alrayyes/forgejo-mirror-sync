@@ -11,6 +11,7 @@
       "**/*.md",
       "**/*.yml",
       "**/*.yaml",
+      "**/*.json",
       "!node_modules",
       "!.bun-cache",
       "!dist",
