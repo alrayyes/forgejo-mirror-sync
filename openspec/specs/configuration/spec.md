@@ -152,6 +152,13 @@ there.
 - **THEN** the system makes no change to that file and reports that one
   already exists
 
+#### Scenario: A config file only in the old macOS place
+
+- **WHEN** `init` runs on macOS and the only config file of the user's is
+  under `~/Library/Application Support`
+- **THEN** the system writes nothing and reports that file, which a new one
+  would hide
+
 ### Requirement: A first run with nothing configured offers to write a config file
 
 The system SHALL, when no config file exists and no relevant environment
