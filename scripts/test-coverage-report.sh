@@ -24,5 +24,9 @@ if ! grep -q 'viewport' "$workflow"; then
   echo "FAIL: $workflow: want a step that checks the page has a viewport tag"
   failed=1
 fi
+if ! grep -q "href=\"../\">All reports" "$workflow"; then
+  echo "FAIL: $workflow: want the coverage page to link back to the reports page"
+  failed=1
+fi
 
 exit "$failed"
