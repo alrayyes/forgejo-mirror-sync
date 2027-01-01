@@ -367,6 +367,25 @@ jobs:
             --from "${{ github.event.pull_request.base.sha }}" \
             --to "${{ github.event.pull_request.head.sha }}" \
             --verbose
+      - run: ./scripts/test-check-release-type.sh && ./scripts/test-release-type-step.sh
+      # feat:, fix: and perf: are what cut a release, so each must touch
+      # logic code (scripts/check-release-type.sh). Merge commits are skipped.
+      - name: release type
+        run: |
+          # Its own line, so -e sees git fail instead of checking no commits.
+          shas=$(git rev-list --no-merges \
+            "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}")
+          # One path per line, spaces and all, and no globbing.
+          IFS=$(printf '\n_') && IFS=${IFS%_}
+          set -f
+          for sha in $shas; do
+            # Its own line, so -e sees git fail instead of checking no paths.
+            paths=$(git diff-tree --no-commit-id --name-only -r "$sha")
+            # shellcheck disable=SC2086
+            git log -1 --format=%s "$sha" |
+              scripts/check-release-type.sh $paths ||
+              { echo "commit $sha"; exit 1; }
+          done
 
   # Assembles site/reports/ on every pull request so a broken conversion
   # fails before the merge. Only the upload is main-only.

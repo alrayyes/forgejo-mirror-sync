@@ -14,6 +14,7 @@ on:
     types: [opened, reopened, edited, synchronize]
 
 permissions:
+  contents: read
   pull-requests: read
   statuses: write
 
@@ -49,3 +50,25 @@ jobs:
             revert
             style
             test
+      # A squash merge lands the title as the commit message, and the commit
+      # guard only sees the pull request's own commits. So run the same check on
+      # the title against every file the pull request changes.
+      #
+      # The checkout is the default branch, pull_request_target's default: the
+      # script that runs is never the pull request's own.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: release type
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+        run: |
+          # Its own line, so -e sees gh fail instead of checking no paths.
+          paths=$(gh api --paginate "$PR/files" --jq '.[].filename')
+          # A path is the pull request's text: one per line, never globbed.
+          IFS=$(printf '\n_') && IFS=${IFS%_}
+          set -f
+          # shellcheck disable=SC2086
+          printf '%s\n' "$PR_TITLE" | scripts/check-release-type.sh $paths
