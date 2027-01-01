@@ -181,6 +181,21 @@ prompts, notices, errors and the commands `--verbose` reports to stderr.
 - **THEN** stdout holds the plan and any successful results, and the
   failure is on stderr
 
+### Requirement: A signal cancels the run
+
+The system SHALL, on SIGINT or SIGTERM, stop the command it is running, start
+no further write, and exit non-zero saying it was interrupted.
+
+#### Scenario: Interrupted between writes
+
+- **WHEN** the run is interrupted with writes still pending
+- **THEN** none of them is started and the exit code is non-zero
+
+#### Scenario: Interrupted at the confirmation prompt
+
+- **WHEN** the run is interrupted while waiting for an answer
+- **THEN** it stops without writing
+
 ### Requirement: Nothing here handles a GitHub or Forgejo credential directly
 
 The system SHALL read from GitHub and write to Forgejo only through
