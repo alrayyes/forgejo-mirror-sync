@@ -54,6 +54,10 @@ for ref in "$leaky" "$(git -C "$repo" rev-parse leaky-tag)"; do
 		fail "outgoing: a secret outside HEAD passes"
 	fi
 done
+# The same line for a clean commit has to pass, or a refusal proves nothing.
+git -C "$repo" commit -q --allow-empty -m clean
+echo "refs/x $(git -C "$repo" rev-parse HEAD) refs/x $zero" | "$repo/scripts/gitleaks.sh" outgoing >/dev/null 2>&1 ||
+	fail "outgoing: a clean pushed commit is refused"
 echo "(delete) $zero refs/x $leaky" | "$repo/scripts/gitleaks.sh" outgoing >/dev/null 2>&1 ||
 	fail "outgoing: deleting a branch is refused"
 echo "ok: a secret in a pushed branch or tag that isn't checked out fails"

@@ -22,7 +22,7 @@ outgoing)
 		while read -r _ sha _; do
 			listed=yes
 			# All zeros is a deleted branch, which sends nothing.
-			case $sha in *[!0]*) refs="$refs $sha" ;; esac
+			case $sha in *[!0]*) refs="${refs:+$refs }$sha" ;; esac
 		done
 	fi
 	[ -n "$listed" ] || refs=HEAD
