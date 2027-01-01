@@ -69,9 +69,58 @@ chmod +x "$tmp/bin/git"
 PATH=$tmp/bin:$PATH
 expect fail 'git diff-tree failing'
 
-grep -q 'scripts/check-release-type.sh' "$root/lefthook.yml" ||
+PATH=${PATH#"$tmp/bin:"}
+cat >"$tmp/bin/git" <<STUB
+#!/usr/bin/env sh
+[ "\$1" = rev-list ] && exit 129
+exec $(command -v git) "\$@"
+STUB
+commit cmd/main.go
+PATH=$tmp/bin:$PATH
+expect fail 'git rev-list failing'
+PATH=${PATH#"$tmp/bin:"}
+rm "$tmp/bin/git"
+
+# pr-title's own step, with gh stubbed to list the files in $tmp/files.
+awk '
+/^ *- name: release type$/ { found = 1; next }
+found && !body && /^ *run: \|$/ { match($0, /^ */); depth = RLENGTH; body = 1; next }
+body { match($0, /^ */); if (length($0) && RLENGTH <= depth) exit; print }
+' "$root/.github/workflows/pr-title.yml" >"$tmp/title-step"
+printf '#!/usr/bin/env sh\ncat "%s/files"\n' "$tmp" >"$tmp/bin/gh"
+chmod +x "$tmp/bin/gh"
+
+# title <pass|fail> <case> <file>...
+title() {
+	want=$1 name=$2
+	shift 2
+	printf '%s\n' "$@" >"$tmp/files"
+	if PATH=$tmp/bin:$PATH PR=x PR_TITLE='fix: x' sh -e "$tmp/title-step" >"$tmp/out" 2>&1; then got=pass; else got=fail; fi
+	[ "$got" = "$want" ] && return
+	echo "FAIL: $name: expected $want, got $got"
+	cat "$tmp/out"
+	failed=1
+}
+title fail 'title: fix on docs' README.md
+title pass 'title: fix on code' cmd/main.go
+title fail 'title: a space in a name makes no logic path' 'docs/a cmd/b.md'
+
+# The commit-msg hook. Amending a code commit with only a doc staged still
+# ships the code; a new commit on top of it does not.
+hook() {
+	echo "$2" >"$tmp/msg"
+	if "$root/scripts/release-type-hook.sh" "$tmp/msg" >"$tmp/out" 2>&1; then got=pass; else got=fail; fi
+	[ "$got" = "$1" ] && return
+	echo "FAIL: hook, $3: expected $1, got $got"
+	failed=1
+}
+commit cmd/main.go
+echo x >README.md
+git add README.md
+hook pass 'feat: x' 'amending a code commit'
+hook fail 'fix: typo' 'a doc change on top of a code commit'
+
+grep -q 'scripts/release-type-hook.sh' "$root/lefthook.yml" ||
 	{ echo 'FAIL: the commit-msg hook does not check the release type'; failed=1; }
-grep -q 'scripts/check-release-type.sh' "$root/.github/workflows/pr-title.yml" ||
-	{ echo 'FAIL: pr-title does not check the release type'; failed=1; }
 
 exit "$failed"

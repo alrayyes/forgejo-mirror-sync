@@ -75,7 +75,7 @@ commit-msg:
     # A release is cut from the type alone, so feat:, fix: and perf: must
     # touch logic code.
     - name: release-type
-      run: head -n1 {1} | ./scripts/check-release-type.sh $(git diff --cached --name-only)
+      run: ./scripts/release-type-hook.sh {1}
 
 # pre-push never writes. A hook rewriting files under a push leaves the pushed
 # commit and the working tree disagreeing about what was reviewed.
