@@ -25,9 +25,16 @@ env:
 
 jobs:
   lint:
+    needs: changes
+    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - name: changes didn't succeed
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::the changes job didn't succeed, so nothing says this job isn't needed"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Check the Go patch bump
         run: ./scripts/test-bump-go.sh && shellcheck scripts/bump-go.sh scripts/test-bump-go.sh
@@ -55,9 +62,16 @@ jobs:
         run: sh scripts/test-deadcode-report && shellcheck scripts/deadcode-report scripts/test-deadcode-report
 
   test:
+    needs: changes
+    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - name: changes didn't succeed
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::the changes job didn't succeed, so nothing says this job isn't needed"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -117,9 +131,16 @@ jobs:
           fail_ci_if_error: true
 
   build:
+    needs: changes
+    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - name: changes didn't succeed
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::the changes job didn't succeed, so nothing says this job isn't needed"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -127,9 +148,16 @@ jobs:
       - run: go build ./...
 
   dockerfile:
+    needs: changes
+    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - name: changes didn't succeed
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::the changes job didn't succeed, so nothing says this job isn't needed"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: hadolint
         # The same pinned digest the pre-commit hook runs, so the two
@@ -143,9 +171,16 @@ jobs:
   # Proves the image still builds before anyone merges, without
   # publishing anything — the release job is the one that pushes to GHCR.
   docker:
+    needs: changes
+    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - name: changes didn't succeed
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::the changes job didn't succeed, so nothing says this job isn't needed"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -159,9 +194,16 @@ jobs:
   # real drift the formatting check above and `go build`/`go test` never
   # catch on their own.
   gomod:
+    needs: changes
+    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - name: changes didn't succeed
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::the changes job didn't succeed, so nothing says this job isn't needed"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -171,15 +213,17 @@ jobs:
       - name: go mod tidy -diff
         run: go mod tidy -diff
 
-  # Works out whether a pull request touched what the audit reads. A skipped job reports
+  # Works out what a pull request touched, so a job it can't affect is skipped. `code` is
+  # anything but documentation, so a path nobody listed runs the jobs. A skipped job reports
   # success, so branch protection can still require it; a `paths:` filter on the workflow
   # would leave it pending forever. A push to main always audits.
-  # That cuts both ways: the audits also run, and fail, when this job doesn't succeed, or the
-  # skip would let a broken run merge.
+  # That cuts both ways: every job that waits on this one also runs, and fails, when this job
+  # doesn't succeed, or the skip would let a broken run merge.
   changes:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
+      code: ${{ steps.groups.outputs.code }}
       go: ${{ steps.groups.outputs.go }}
       bun: ${{ steps.groups.outputs.bun }}
     steps:
@@ -192,16 +236,21 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
+          code=true
           go=true
           bun=true
           if [ "${EVENT}" = pull_request ]; then
             # Captured first, so a git failure (missing base) stops the step under bash -e
             # instead of reading as "nothing changed" and skipping the gates.
-            files=$(git diff --name-only "${BASE}...HEAD")
+            # --no-renames, so a file moved into a documentation path still lists where it was.
+            files=$(git diff --no-renames --name-only "${BASE}...HEAD")
+            printf '%s\n' "${files}" |
+              grep -Evq '(\.md$|^docs/|^openspec/|^styles/|^LICENSE$|^\.vale\.ini$|^\.ltex\.json$)' ||
+              printf '%s\n' "${files}" | grep -q '\.go$' || code=false
             printf '%s\n' "${files}" | grep -Eq '(\.go$|^go\.(mod|sum)$|^\.github/workflows/ci\.yml$)' || go=false
             printf '%s\n' "${files}" | grep -Eq '^(package\.json|bun\.lock|\.github/workflows/ci\.yml)$' || bun=false
           fi
-          printf 'go=%s\nbun=%s\n' "${go}" "${bun}" >> "$GITHUB_OUTPUT"
+          printf 'code=%s\ngo=%s\nbun=%s\n' "${code}" "${go}" "${bun}" >> "$GITHUB_OUTPUT"
 
   # Fails only on vulnerabilities this change adds over its base (rules/dependencies.md).
   # What is already on main is the scan's to track, in advisory-scan.yml. The action retries
@@ -255,9 +304,16 @@ jobs:
   # config surfaces on the pull request that introduced it rather than on
   # the first real release after.
   goreleaser-check:
+    needs: changes
+    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - name: changes didn't succeed
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::the changes job didn't succeed, so nothing says this job isn't needed"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
