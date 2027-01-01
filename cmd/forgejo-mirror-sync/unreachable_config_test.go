@@ -63,6 +63,10 @@ func TestReadConfigFile_StopsOnADanglingLink(t *testing.T) {
 func TestReadConfigFile_WithoutOne(t *testing.T) {
 	for name, setUp := range map[string]func(t *testing.T, home string){
 		"nothing there": func(*testing.T, string) {},
+		"a working link to an empty directory": func(t *testing.T, home string) {
+			t.Helper()
+			require.NoError(t, os.Symlink(t.TempDir(), filepath.Dir(filepath.Join(home, configRelPath))))
+		},
 		"a file where the directory would be": func(t *testing.T, home string) {
 			t.Helper()
 			require.NoError(t, os.WriteFile(filepath.Dir(filepath.Join(home, configRelPath)), nil, 0o600))
