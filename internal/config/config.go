@@ -1,6 +1,6 @@
 // Package config holds forgejo-mirror-sync's settings and the defaults
 // they fall back to. Loading (flags/env/file precedence) lives in
-// cmd/forgejo-mirror-sync, wired through viper — this package only knows
+// internal/cli, wired through viper — this package only knows
 // the shape of a valid config, not where its values came from.
 package config
 

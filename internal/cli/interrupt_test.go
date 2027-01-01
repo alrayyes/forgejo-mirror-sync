@@ -1,4 +1,4 @@
-package main_test
+package cli_test
 
 import (
 	"bytes"
@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	main "github.com/alrayyes/forgejo-mirror-sync/cmd/forgejo-mirror-sync"
+	"github.com/alrayyes/forgejo-mirror-sync/internal/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -42,7 +42,7 @@ func TestRun_StartsNoWriteOnceCancelled(t *testing.T) {
 		forgejoPages: [][]byte{[]byte(`[]`)},
 	}
 
-	err := main.Run(ctx, io.Discard, io.Discard, strings.NewReader(""), cancellingRunner{r, cancel}, main.Options{
+	err := cli.Run(ctx, io.Discard, io.Discard, strings.NewReader(""), cancellingRunner{r, cancel}, cli.Options{
 		GitHubOwner: "me", ForgejoOwner: "me", Yes: true,
 	})
 
@@ -54,7 +54,7 @@ func TestRun_StartsNoWriteOnceCancelled(t *testing.T) {
 func TestSignalContext_IsCancelledBySignals(t *testing.T) {
 	for _, sig := range []syscall.Signal{syscall.SIGINT, syscall.SIGTERM} {
 		t.Run(sig.String(), func(t *testing.T) {
-			ctx, stop := main.SignalContext()
+			ctx, stop := cli.SignalContext()
 			defer stop()
 
 			require.NoError(t, syscall.Kill(os.Getpid(), sig))
@@ -73,13 +73,13 @@ func TestExecute_SaysThatItWasInterrupted(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	cmd := main.NewRootCmd()
+	cmd := cli.NewRootCmd("dev")
 	cmd.SetArgs([]string{"--dry-run"})
 	var out bytes.Buffer
 	cmd.SetOut(&out)
 	cmd.SetErr(&out)
 
-	err := main.Execute(ctx, cmd)
+	err := cli.Execute(ctx, cmd)
 
 	require.ErrorIs(t, err, context.Canceled)
 	assert.Contains(t, out.String(), "interrupted")
@@ -97,7 +97,7 @@ func TestRun_StartsNoArchiveFixOnceCancelled(t *testing.T) {
 			`[{"name":"two","mirror":true,"archived":false,"original_url":"https://github.com/me/two"}]`)},
 	}
 
-	err := main.Run(ctx, io.Discard, io.Discard, strings.NewReader(""), cancellingRunner{r, cancel}, main.Options{
+	err := cli.Run(ctx, io.Discard, io.Discard, strings.NewReader(""), cancellingRunner{r, cancel}, cli.Options{
 		GitHubOwner: "me", ForgejoOwner: "me", Yes: true,
 	})
 
@@ -114,13 +114,13 @@ func TestExecute_CancellingEndsAReadOfStdin(t *testing.T) {
 	cancel()
 	stdin, writer := io.Pipe()
 	defer func() { _ = writer.Close() }()
-	cmd := main.NewRootCmd()
+	cmd := cli.NewRootCmd("dev")
 	cmd.SetArgs([]string{"--dry-run"})
 	cmd.SetIn(stdin)
 	cmd.SetOut(io.Discard)
 	cmd.SetErr(io.Discard)
 
-	require.Error(t, main.Execute(ctx, cmd))
+	require.Error(t, cli.Execute(ctx, cmd))
 
 	read := make(chan error, 1)
 	go func() {

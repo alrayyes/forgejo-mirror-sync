@@ -1,9 +1,9 @@
-package main_test
+package cli_test
 
 import (
 	"testing"
 
-	main "github.com/alrayyes/forgejo-mirror-sync/cmd/forgejo-mirror-sync"
+	"github.com/alrayyes/forgejo-mirror-sync/internal/cli"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -39,7 +39,7 @@ func TestConfigDirs(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			got := main.ConfigDirs(tc.goos, "/Users/me", tc.xdgHome, []string{"/etc/xdg"})
+			got := cli.ConfigDirs(tc.goos, "/Users/me", tc.xdgHome, []string{"/etc/xdg"})
 
 			assert.Equal(t, tc.want, got)
 		})
@@ -56,7 +56,7 @@ func TestShadowsUserConfig(t *testing.T) {
 		library = "/Users/me/Library/Application Support"
 	)
 
-	assert.True(t, main.ShadowsUserConfig(target, library+"/forgejo-mirror-sync/config.yaml", library))
-	assert.False(t, main.ShadowsUserConfig(target, "/etc/xdg/forgejo-mirror-sync/config.yaml", library))
-	assert.False(t, main.ShadowsUserConfig(target, target, "/Users/me/.config"))
+	assert.True(t, cli.ShadowsUserConfig(target, library+"/forgejo-mirror-sync/config.yaml", library))
+	assert.False(t, cli.ShadowsUserConfig(target, "/etc/xdg/forgejo-mirror-sync/config.yaml", library))
+	assert.False(t, cli.ShadowsUserConfig(target, target, "/Users/me/.config"))
 }

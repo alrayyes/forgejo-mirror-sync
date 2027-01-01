@@ -1,4 +1,4 @@
-package main_test
+package cli_test
 
 import (
 	"bytes"
@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	main "github.com/alrayyes/forgejo-mirror-sync/cmd/forgejo-mirror-sync"
+	"github.com/alrayyes/forgejo-mirror-sync/internal/cli"
 	"github.com/alrayyes/forgejo-mirror-sync/internal/config"
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
@@ -14,32 +14,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// newTestViper wires the same flag/env/default layers newRootCmd does, so
-// these tests exercise the real precedence rather than a stand-in for it.
+// newTestViper is the command's own flag, environment and default layers, on a
+// flag set a test can set directly.
 func newTestViper(t *testing.T) (*viper.Viper, *pflag.FlagSet) {
 	t.Helper()
 
 	v := viper.New()
 	fs := pflag.NewFlagSet("test", pflag.ContinueOnError)
-	fs.String("github-owner", config.DefaultGitHubOwner, "")
-	fs.String("forgejo-owner", config.DefaultForgejoOwner, "")
-	fs.Bool("dry-run", false, "")
-	fs.BoolP("yes", "y", false, "")
-	fs.Bool("verbose", false, "")
-
-	v.SetEnvPrefix("FORGEJO_MIRROR_SYNC")
-	v.AutomaticEnv()
-	for key, flag := range map[string]string{
-		"github_owner":  "github-owner",
-		"forgejo_owner": "forgejo-owner",
-		"dry_run":       "dry-run",
-		"yes":           "yes",
-		"verbose":       "verbose",
-	} {
-		require.NoError(t, v.BindPFlag(key, fs.Lookup(flag)))
-	}
-	v.SetDefault("github_owner", config.DefaultGitHubOwner)
-	v.SetDefault("forgejo_owner", config.DefaultForgejoOwner)
+	cli.BindFlags(v, fs)
 
 	return v, fs
 }
@@ -49,7 +31,7 @@ func TestLoadOptions_DefaultsWhenNothingElseSet(t *testing.T) {
 
 	v, _ := newTestViper(t)
 
-	opts, err := main.LoadOptions(v)
+	opts, err := cli.LoadOptions(v)
 
 	require.NoError(t, err)
 	assert.Equal(t, config.DefaultGitHubOwner, opts.GitHubOwner)
@@ -63,7 +45,7 @@ func TestLoadOptions_ConfigFileOverridesDefault(t *testing.T) {
 	v.SetConfigType("yaml")
 	require.NoError(t, v.ReadConfig(strings.NewReader("github_owner: from-file\n")))
 
-	opts, err := main.LoadOptions(v)
+	opts, err := cli.LoadOptions(v)
 
 	require.NoError(t, err)
 	assert.Equal(t, "from-file", opts.GitHubOwner)
@@ -77,7 +59,7 @@ func TestLoadOptions_EnvOverridesConfigFile(t *testing.T) {
 	require.NoError(t, v.ReadConfig(strings.NewReader("github_owner: from-file\n")))
 	t.Setenv("FORGEJO_MIRROR_SYNC_GITHUB_OWNER", "from-env")
 
-	opts, err := main.LoadOptions(v)
+	opts, err := cli.LoadOptions(v)
 
 	require.NoError(t, err)
 	assert.Equal(t, "from-env", opts.GitHubOwner)
@@ -89,7 +71,7 @@ func TestLoadOptions_FlagOverridesEnv(t *testing.T) {
 	t.Setenv("FORGEJO_MIRROR_SYNC_GITHUB_OWNER", "from-env")
 	require.NoError(t, fs.Set("github-owner", "from-flag"))
 
-	opts, err := main.LoadOptions(v)
+	opts, err := cli.LoadOptions(v)
 
 	require.NoError(t, err)
 	assert.Equal(t, "from-flag", opts.GitHubOwner)
@@ -101,7 +83,7 @@ func TestLoadOptions_PropagatesValidationError(t *testing.T) {
 	v, fs := newTestViper(t)
 	require.NoError(t, fs.Set("github-owner", ""))
 
-	_, err := main.LoadOptions(v)
+	_, err := cli.LoadOptions(v)
 
 	require.Error(t, err)
 	assert.ErrorIs(t, err, config.ErrMissingOwner)
@@ -112,7 +94,7 @@ func TestMaybeOfferInit_NoOpWhenConfigExists(t *testing.T) {
 
 	var out bytes.Buffer
 
-	err := main.MaybeOfferInit(&out, strings.NewReader(""), "/unused", true, false, true, false)
+	err := cli.MaybeOfferInit(&out, strings.NewReader(""), "/unused", true, false, true, false)
 
 	require.NoError(t, err)
 	assert.Empty(t, out.String())
@@ -123,7 +105,7 @@ func TestMaybeOfferInit_NoOpWhenRelevantEnvSet(t *testing.T) {
 
 	var out bytes.Buffer
 
-	err := main.MaybeOfferInit(&out, strings.NewReader(""), "/unused", false, true, true, false)
+	err := cli.MaybeOfferInit(&out, strings.NewReader(""), "/unused", false, true, true, false)
 
 	require.NoError(t, err)
 	assert.Empty(t, out.String())
@@ -135,7 +117,7 @@ func TestMaybeOfferInit_YesWritesConfigWithoutPrompting(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.yaml")
 	var out bytes.Buffer
 
-	err := main.MaybeOfferInit(&out, strings.NewReader(""), path, false, false, true, true)
+	err := cli.MaybeOfferInit(&out, strings.NewReader(""), path, false, false, true, true)
 
 	require.NoError(t, err)
 	assert.FileExists(t, path)
@@ -148,7 +130,7 @@ func TestMaybeOfferInit_NonInteractiveWithoutYesJustNotes(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.yaml")
 	var out bytes.Buffer
 
-	err := main.MaybeOfferInit(&out, strings.NewReader(""), path, false, false, false, false)
+	err := cli.MaybeOfferInit(&out, strings.NewReader(""), path, false, false, false, false)
 
 	require.NoError(t, err)
 	assert.NoFileExists(t, path)
@@ -161,7 +143,7 @@ func TestMaybeOfferInit_InteractiveAcceptedWritesConfig(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.yaml")
 	var out bytes.Buffer
 
-	err := main.MaybeOfferInit(&out, strings.NewReader("y\n"), path, false, false, true, false)
+	err := cli.MaybeOfferInit(&out, strings.NewReader("y\n"), path, false, false, true, false)
 
 	require.NoError(t, err)
 	assert.FileExists(t, path)
@@ -173,7 +155,7 @@ func TestMaybeOfferInit_InteractiveDeclinedLeavesNoFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.yaml")
 	var out bytes.Buffer
 
-	err := main.MaybeOfferInit(&out, strings.NewReader("n\n"), path, false, false, true, false)
+	err := cli.MaybeOfferInit(&out, strings.NewReader("n\n"), path, false, false, true, false)
 
 	require.NoError(t, err)
 	assert.NoFileExists(t, path)

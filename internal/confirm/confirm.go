@@ -1,5 +1,5 @@
 // Package confirm asks a yes/no question on the terminal. The reader and
-// writer are both injectable so main.go's --yes/--dry-run flags can skip it
+// writer are both injectable so the --yes/--dry-run flags can skip it
 // entirely, and so it's testable without a real terminal.
 package confirm
 

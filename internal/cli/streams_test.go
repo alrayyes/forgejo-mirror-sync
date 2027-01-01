@@ -1,4 +1,4 @@
-package main_test
+package cli_test
 
 import (
 	"bytes"
@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	main "github.com/alrayyes/forgejo-mirror-sync/cmd/forgejo-mirror-sync"
+	"github.com/alrayyes/forgejo-mirror-sync/internal/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -22,7 +22,7 @@ func TestRun_KeepsDiagnosticsOffStdout(t *testing.T) {
 		failCreate:   map[string]bool{"will-fail": true},
 	}
 
-	err := main.Run(context.Background(), &out, &errOut, strings.NewReader("y\n"), r, main.Options{
+	err := cli.Run(context.Background(), &out, &errOut, strings.NewReader("y\n"), r, cli.Options{
 		GitHubOwner: "me", ForgejoOwner: "me", Interactive: true, Verbose: true,
 	})
 
