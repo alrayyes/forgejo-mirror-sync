@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.4.12](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.11...v0.4.12) (2027-01-01)
+
+
+### Bug Fixes
+
+* check that a write happened, and keep tea's error ([fe3f3cc](https://github.com/alrayyes/forgejo-mirror-sync/commit/fe3f3cc33ddb18371511a7219ee537ee6cdc3630))
+* check the config file's own keys ([dcdb567](https://github.com/alrayyes/forgejo-mirror-sync/commit/dcdb567cd292cb17aece467ef94d83c53cf6d977))
+* **deps:** Bump debian ([#156](https://github.com/alrayyes/forgejo-mirror-sync/issues/156)) ([788127c](https://github.com/alrayyes/forgejo-mirror-sync/commit/788127cdfc7c1a251d63e5f08390405d1bb6dd56))
+* fail when Forgejo rejects a request ([0453855](https://github.com/alrayyes/forgejo-mirror-sync/commit/04538559a797984a7c95d57025c3a3a88798edd1))
+* fail when Forgejo rejects a request ([a70c6fa](https://github.com/alrayyes/forgejo-mirror-sync/commit/a70c6fa7db7e737c3299f5b12fcefda0c8fc3a5d)), refs [#132](https://github.com/alrayyes/forgejo-mirror-sync/issues/132)
+* reject a mistyped boolean or owner ([b35bc48](https://github.com/alrayyes/forgejo-mirror-sync/commit/b35bc48b76bd411c0c548ab83b64d15c42624f9b))
+* reject a mistyped boolean or owner ([6ee709f](https://github.com/alrayyes/forgejo-mirror-sync/commit/6ee709fa050adc111fe16ea7714e5fa091ec5a37)), refs [#133](https://github.com/alrayyes/forgejo-mirror-sync/issues/133)
+* stop on a config key that isn't a setting ([32b162e](https://github.com/alrayyes/forgejo-mirror-sync/commit/32b162e6794dabf89fb10ba8f58810154e37ed1d))
+* stop on a config key that isn't a setting ([a3bd4a6](https://github.com/alrayyes/forgejo-mirror-sync/commit/a3bd4a6c3d28300d8055ebb76c3abe4baaabe4f8)), refs [#150](https://github.com/alrayyes/forgejo-mirror-sync/issues/150)
+* test a false boolean and report mistakes in a fixed order ([9ec14ea](https://github.com/alrayyes/forgejo-mirror-sync/commit/9ec14eaffe5c1eecd05b52071147a729eb6ece1c))
+
 ## [0.4.11](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.10...v0.4.11) (2027-01-01)
 
 
