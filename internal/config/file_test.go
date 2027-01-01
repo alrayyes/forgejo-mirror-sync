@@ -42,9 +42,10 @@ func TestCheckFile_RejectsASecondDocument(t *testing.T) {
 	t.Parallel()
 
 	for name, file := range map[string]string{
-		"an unknown key":  "{}\n---\ndry-run: true\n",
-		"a setting":       "{}\n---\ndry_run: true\n",
-		"after a setting": "yes: true\n---\ndry_run: true\n",
+		"an unknown key":    "{}\n---\ndry-run: true\n",
+		"a setting":         "{}\n---\ndry_run: true\n",
+		"after a setting":   "yes: true\n---\ndry_run: true\n",
+		"after a blank one": "{}\n---\n---\ndry_run: true\n",
 	} {
 		require.ErrorIs(t, config.CheckFile([]byte(file)), config.ErrSecondDocument, name)
 	}
