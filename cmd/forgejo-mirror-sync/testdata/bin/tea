@@ -1,0 +1,8 @@
+#!/bin/sh
+for last; do :; done
+case "$*" in
+*POST*new-bad* | *PATCH*old-bad*) exit 1 ;;
+*POST*) echo 'HTTP/2.0 201 Created' >&2; echo '{}' ;;
+*PATCH*) echo 'HTTP/2.0 200 OK' >&2; echo "$last" ;;
+*) echo 'HTTP/2.0 200 OK' >&2; echo '[{"name":"old-ok","mirror":true},{"name":"old-bad","mirror":true}]' ;;
+esac

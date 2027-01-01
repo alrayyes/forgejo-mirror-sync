@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.16](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.15...v0.4.16) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** Bump golang.org/x/vuln ([#176](https://github.com/alrayyes/forgejo-mirror-sync/issues/176)) ([32a1846](https://github.com/alrayyes/forgejo-mirror-sync/commit/32a18469ea22fe207afc957c72dc7ed7eefe67e9))
+
+## [0.4.15](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.14...v0.4.15) (2027-01-01)
+
+
+### Bug Fixes
+
+* print diagnostics to stderr ([f7bb4df](https://github.com/alrayyes/forgejo-mirror-sync/commit/f7bb4df6d13fb33801f418d5e033c6341852bc08))
+
 ## [0.4.14](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.13...v0.4.14) (2027-01-01)
 
 
