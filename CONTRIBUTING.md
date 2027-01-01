@@ -174,10 +174,10 @@ zero required reviews (solo repo) are required before a merge, so this
 isn't just discipline.
 
 The pull request **title** has to be a valid Conventional Commit too —
-`pr-title.yml` checks it. commitlint only ever reads commit objects, and a
-squash merge defaults its commit message to the pull request title, so this
-is the only check standing between a badly titled pull request and a bad
-message on `main`.
+`pr-title.yml` checks it, and `main` requires that check. commitlint only
+ever reads commit objects, and a squash merge defaults its commit message to
+the pull request title, so this is the only check standing between a badly
+titled pull request and a bad message on `main`.
 
 Once a pull request's checks are green, squash-merge it and delete the
 branch. [release-please](https://github.com/googleapis/release-please)
