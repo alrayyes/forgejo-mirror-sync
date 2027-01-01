@@ -120,6 +120,18 @@ that differ only in case.
 - **THEN** the system reports an error naming `dry_run` and does not attempt to
   list or mutate any repo
 
+### Requirement: The config file lives under `~/.config` on macOS too
+
+The system SHALL read the first config file on the XDG search path, with
+`~/.config` ahead of `~/Library/Application Support` on macOS when
+`XDG_CONFIG_HOME` isn't set.
+
+#### Scenario: macOS
+
+- **WHEN** the system runs on macOS without `XDG_CONFIG_HOME`
+- **THEN** the config path is under `~/.config`, and a config file found only
+  under `~/Library/Application Support` is still read
+
 ### Requirement: `init` writes a starter config file
 
 The system SHALL, given the `init` command, write a config file
@@ -139,12 +151,6 @@ there.
   config path
 - **THEN** the system makes no change to that file and reports that one
   already exists
-
-#### Scenario: macOS
-
-- **WHEN** the system runs on macOS without `XDG_CONFIG_HOME`
-- **THEN** the config path is under `~/.config`, and a config file found only
-  under `~/Library/Application Support` is still read
 
 ### Requirement: A first run with nothing configured offers to write a config file
 

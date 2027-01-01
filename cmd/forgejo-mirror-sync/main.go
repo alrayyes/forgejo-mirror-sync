@@ -191,20 +191,26 @@ func findConfigFile() (path string, exists bool, err error) {
 
 // searchDirs is configDirs for the machine this is running on.
 func searchDirs() []string {
-	return configDirs(runtime.GOOS, os.Getenv("XDG_CONFIG_HOME"), xdg.Home, xdg.ConfigHome, xdg.ConfigDirs)
+	return configDirs(runtime.GOOS, xdg.Home, xdg.ConfigHome, xdg.ConfigDirs)
 }
 
 // configDirs lists the directories searched for a config file, first match
 // wins. The first is also where a new one is written. On macOS xdg's default
 // is ~/Library/Application Support, so ~/.config goes ahead of it; the old
 // place stays searched so a config already there isn't silently dropped.
-func configDirs(goos, env, home, xdgHome string, system []string) []string {
+func configDirs(goos, home, xdgHome string, system []string) []string {
 	dirs := []string{xdgHome}
-	if goos == "darwin" && !filepath.IsAbs(env) {
+	if goos == "darwin" && xdgHome == filepath.Join(home, "Library", "Application Support") {
 		dirs = []string{filepath.Join(home, ".config"), xdgHome}
 	}
 
 	return append(dirs, system...)
+}
+
+// shadowsUserConfig reports whether writing path would hide found, the user's
+// own config under xdg's directory.
+func shadowsUserConfig(path, found, xdgHome string) bool {
+	return found != path && found == filepath.Join(xdgHome, configRelPath)
 }
 
 // dangling reports whether path is missing because a symlink on the way to it
@@ -292,14 +298,14 @@ func newInitCmd() *cobra.Command {
 		Use:   "init",
 		Short: "Write a starter config file",
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			// A config found elsewhere would be shadowed by a fresh one.
+			// The user's config in the old macOS place would be shadowed by a fresh one.
 			found, exists, err := findConfigFile()
 			if err != nil {
 				return err
 			}
 
 			path := filepath.Join(searchDirs()[0], configRelPath)
-			if exists && found != path {
+			if exists && shadowsUserConfig(path, found, xdg.ConfigHome) {
 				return fmt.Errorf("writing config: %w: %s", config.ErrConfigExists, found)
 			}
 
