@@ -20,6 +20,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -49,6 +50,7 @@ const configRelPath = "forgejo-mirror-sync/config.yaml"
 var (
 	errNoTerminal    = errors.New("no terminal to confirm on: pass --yes to proceed or --dry-run to only preview")
 	errActionsFailed = errors.New("some actions failed")
+	errUnknownKey    = errors.New("unknown config key")
 )
 
 // Options are the fully-resolved settings Run acts on — flags, env vars
@@ -173,6 +175,10 @@ func relevantEnvSet() bool {
 // Options and validates it. v is expected to already have the config file
 // layer read in, if one was found.
 func LoadOptions(v *viper.Viper) (Options, error) {
+	if err := checkKeys(v); err != nil {
+		return Options{}, err
+	}
+
 	opts := Options{
 		GitHubOwner:  v.GetString("github_owner"),
 		ForgejoOwner: v.GetString("forgejo_owner"),
@@ -200,6 +206,22 @@ func LoadOptions(v *viper.Viper) (Options, error) {
 	}
 
 	return opts, nil
+}
+
+// checkKeys rejects a key nothing reads. An ignored `dry-run: true` would write.
+func checkKeys(v *viper.Viper) error {
+	keys := v.AllKeys()
+	slices.Sort(keys)
+
+	for _, key := range keys {
+		switch key {
+		case "github_owner", "forgejo_owner", "dry_run", "yes", "verbose":
+		default:
+			return fmt.Errorf("invalid configuration: %w %q", errUnknownKey, key)
+		}
+	}
+
+	return nil
 }
 
 var errNotABoolean = errors.New("not a boolean, use true or false")
