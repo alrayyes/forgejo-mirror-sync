@@ -1,4 +1,4 @@
-package main_test
+package cli_test
 
 import (
 	"bytes"
@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/adrg/xdg"
-	main "github.com/alrayyes/forgejo-mirror-sync/cmd/forgejo-mirror-sync"
+	"github.com/alrayyes/forgejo-mirror-sync/internal/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -25,7 +25,7 @@ func TestRootCommand_SplitsResultsFromDiagnostics(t *testing.T) {
 	t.Cleanup(xdg.Reload)
 
 	var out, errOut bytes.Buffer
-	cmd := main.NewRootCmd()
+	cmd := cli.NewRootCmd("dev")
 	cmd.SetArgs([]string{"--yes", "--verbose"})
 	cmd.SetOut(&out)
 	cmd.SetErr(&errOut)

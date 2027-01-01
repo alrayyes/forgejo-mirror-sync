@@ -1,9 +1,9 @@
-package main_test
+package cli_test
 
 import (
 	"testing"
 
-	main "github.com/alrayyes/forgejo-mirror-sync/cmd/forgejo-mirror-sync"
+	"github.com/alrayyes/forgejo-mirror-sync/internal/cli"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -24,7 +24,7 @@ func TestLoadOptions_RejectsAMistypedBoolean(t *testing.T) {
 		v := validViper()
 		v.Set(key, "ture")
 
-		_, err := main.LoadOptions(v)
+		_, err := cli.LoadOptions(v)
 
 		require.Error(t, err, key)
 		assert.Contains(t, err.Error(), key)
@@ -39,7 +39,7 @@ func TestLoadOptions_NamesTheEnvironmentVariable(t *testing.T) {
 	v.SetEnvPrefix("FORGEJO_MIRROR_SYNC")
 	v.AutomaticEnv()
 
-	_, err := main.LoadOptions(v)
+	_, err := cli.LoadOptions(v)
 
 	require.ErrorContains(t, err, "FORGEJO_MIRROR_SYNC_DRY_RUN")
 }
@@ -51,7 +51,7 @@ func TestLoadOptions_AcceptsEveryBooleanSpelling(t *testing.T) {
 		v := validViper()
 		v.Set("dry_run", value)
 
-		opts, err := main.LoadOptions(v)
+		opts, err := cli.LoadOptions(v)
 
 		require.NoError(t, err, value)
 		assert.True(t, opts.DryRun, value)
@@ -65,7 +65,7 @@ func TestLoadOptions_KeepsAFalseBooleanFalse(t *testing.T) {
 		v := validViper()
 		v.Set("yes", value)
 
-		opts, err := main.LoadOptions(v)
+		opts, err := cli.LoadOptions(v)
 
 		require.NoError(t, err, value)
 		assert.False(t, opts.Yes, value)

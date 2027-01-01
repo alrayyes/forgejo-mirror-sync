@@ -135,9 +135,11 @@ redirected into the file.
 - `internal/config` holds the settings' shape, defaults and validation,
   and `init`'s starter-file writer — no cobra, no viper, nothing about
   where a value came from. That layering (flags > env > file > defaults)
-  lives in `cmd/forgejo-mirror-sync/main.go` itself, wired through viper.
-- `cmd/forgejo-mirror-sync/main.go` wires every package listed here
-  together and owns the cobra command tree.
+  lives in `internal/cli`, wired through viper.
+- `internal/cli` is the command: the cobra tree, the config file lookup,
+  `init`'s prompt and the run that wires the packages above together.
+- `cmd/forgejo-mirror-sync/main.go` only handles signals, stamps the version
+  and calls `internal/cli`.
 
 ## No PII in output
 
