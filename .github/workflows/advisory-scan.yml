@@ -63,7 +63,7 @@ jobs:
                 reports="${reports}${out}"$'\n'
               fi
             }
-            run_tool go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
+            run_tool go tool govulncheck ./...
             run_tool bun audit
             if [ -n "${errors}" ]; then
               printf 'audit tool failed without naming an advisory:\n%s' "${errors}" >&2

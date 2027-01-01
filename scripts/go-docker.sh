@@ -9,11 +9,13 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+image=$(sed -n 's/^FROM //p' .github/golang/Dockerfile)
+
 mkdir -p "$HOME/.cache/go-build-docker" "$HOME/.cache/go-mod-docker"
 
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$(pwd):/src" -w /src \
   -e GOCACHE=/gocache -v "$HOME/.cache/go-build-docker:/gocache" \
   -e GOMODCACHE=/gomod -v "$HOME/.cache/go-mod-docker:/gomod" \
-  golang:1.26.12-bookworm@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0 \
+  "$image" \
   "$@"
