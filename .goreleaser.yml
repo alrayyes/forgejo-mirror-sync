@@ -10,7 +10,7 @@ builds:
   - main: ./cmd/forgejo-mirror-sync
     env:
       - CGO_ENABLED=0
-    # Run by hand on whatever machine has `gh` and `tea` set up — so the
+    # The tool runs on whatever machine has `gh` and `tea` set up, so the
     # native-binary matrix covers where that actually is, not just linux.
     # The Docker image below is the separate, container-shaped path;
     # it bundles its own gh/tea rather than assuming the host has them.
@@ -36,8 +36,7 @@ checksum:
   name_template: checksums.txt
 
 # linux/amd64 only: the Dockerfile bundles pinned gh/tea binaries for that
-# one architecture. arm64 is a real gap, not an oversight — see the
-# Dockerfile's own comment and the repo's issue tracker.
+# one architecture. arm64 is a real gap, not an oversight.
 dockers:
   - image_templates:
       - "ghcr.io/alrayyes/forgejo-mirror-sync:{{ .Tag }}"

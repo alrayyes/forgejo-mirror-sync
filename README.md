@@ -37,13 +37,8 @@ machine it runs on; it never handles a credential itself.
 
 ## Requirements
 
-- **The Go version in `go.mod`, or newer.**
-- **[bun](https://bun.sh)**, for the tooling that isn't Go — commitlint,
-  Biome, markdownlint, and the [lefthook](https://lefthook.dev) that
-  runs the git hooks. There's a `package.json`, but nothing here is
-  JavaScript; it exists only so those tools resolve and stay pinned.
-- **[golangci-lint](https://golangci-lint.run)**, pinned in
-  [CONTRIBUTING.md](CONTRIBUTING.md#getting-set-up).
+- **The Go version in `go.mod`, or newer**, to `go install` it. The Docker
+  image needs only Docker.
 - **[`gh`](https://cli.github.com)**, already authenticated as the account
   that owns the GitHub repos.
 - **[`tea`](https://forgejo.org/docs/next/user/tea/)**, already
@@ -118,7 +113,11 @@ just continues on the built-in defaults for that one run.
 ## Docker
 
 ```sh
-docker run --rm ghcr.io/alrayyes/forgejo-mirror-sync:latest --dry-run
+docker run --rm \
+  --read-only --tmpfs /tmp --tmpfs /home/mirror-sync/.local \
+  --cap-drop=ALL --security-opt=no-new-privileges \
+  --memory=256m --cpus=1 \
+  ghcr.io/alrayyes/forgejo-mirror-sync:latest --help
 ```
 
 The image bundles its own `gh` and `tea` — mount your existing credentials
@@ -126,6 +125,9 @@ in to use it for real:
 
 ```sh
 docker run --rm \
+  --read-only --tmpfs /tmp --tmpfs /home/mirror-sync/.local \
+  --cap-drop=ALL --security-opt=no-new-privileges \
+  --memory=256m --cpus=1 \
   -v "$HOME/.config/gh:/home/mirror-sync/.config/gh:ro" \
   -v "$HOME/.config/tea:/home/mirror-sync/.config/tea:ro" \
   ghcr.io/alrayyes/forgejo-mirror-sync:latest
@@ -133,7 +135,7 @@ docker run --rm \
 
 **`linux/amd64` only for now** — the image bakes in a pinned `gh`/`tea`
 binary pair for that one architecture; `arm64` is a real gap, not an
-oversight (see the `Dockerfile`'s own comment).
+oversight.
 
 ## Go patch releases
 
