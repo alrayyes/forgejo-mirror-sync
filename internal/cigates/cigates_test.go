@@ -67,3 +67,28 @@ func TestFailedChangesJobFailsItsDependants(t *testing.T) {
 		})
 	}
 }
+
+// A job deploy doesn't need can fail while the reports still publish. commits
+// runs on pull requests only, and needing a skipped job would skip the deploy.
+// changes is waited for through the jobs that need it.
+func TestDeployWaitsForEveryJob(t *testing.T) {
+	t.Parallel()
+
+	raw, err := os.ReadFile("../../.github/workflows/ci.yml")
+	require.NoError(t, err)
+
+	var workflow struct {
+		Jobs map[string]job `yaml:"jobs"`
+	}
+	require.NoError(t, yaml.Unmarshal(raw, &workflow))
+
+	needs, ok := workflow.Jobs["deploy"].Needs.([]any)
+	require.True(t, ok)
+
+	for name := range workflow.Jobs {
+		if name == "deploy" || name == "commits" || name == "changes" {
+			continue
+		}
+		assert.Contains(t, needs, name)
+	}
+}
