@@ -20,6 +20,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -69,9 +70,32 @@ type Options struct {
 }
 
 func main() {
-	if err := newRootCmd().Execute(); err != nil {
+	ctx, stop := signalContext()
+	// A second signal kills outright, in case something ignores the first.
+	context.AfterFunc(ctx, stop)
+
+	err := execute(ctx, newRootCmd())
+	stop()
+
+	if err != nil {
 		os.Exit(1)
 	}
+}
+
+// signalContext is cancelled by Ctrl-C or SIGTERM, which stops any gh or tea
+// still running.
+func signalContext() (context.Context, context.CancelFunc) {
+	return signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+}
+
+func execute(ctx context.Context, cmd *cobra.Command) error {
+	cmd.SetIn(confirm.Interruptible(ctx, cmd.InOrStdin()))
+
+	if err := cmd.ExecuteContext(ctx); err != nil {
+		return fmt.Errorf("running %s: %w", cmd.Name(), err)
+	}
+
+	return nil
 }
 
 func newRootCmd() *cobra.Command {
@@ -84,7 +108,16 @@ func newRootCmd() *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: false,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return runRoot(cmd, v)
+			err := runRoot(cmd, v)
+
+			switch cause := context.Cause(cmd.Context()); {
+			case cause == nil:
+				return err
+			case err == nil:
+				return fmt.Errorf("interrupted: %w", cause)
+			default:
+				return fmt.Errorf("interrupted: %w: %w", cause, err)
+			}
 		},
 	}
 
@@ -424,6 +457,9 @@ func apply(ctx context.Context, out, errOut io.Writer, client forgejo.Client, op
 	var failures int
 
 	for _, c := range result.ToCreate {
+		if err := ctx.Err(); err != nil {
+			return fmt.Errorf("stopping before the next write: %w", err)
+		}
 		if opts.Verbose {
 			_, _ = fmt.Fprintf(errOut, "  running: tea api -X POST /repos/migrate (repo_owner=%s repo_name=%s)\n", opts.ForgejoOwner, c.Name)
 		}
@@ -437,6 +473,9 @@ func apply(ctx context.Context, out, errOut io.Writer, client forgejo.Client, op
 	}
 
 	for _, f := range result.ToArchiveFix {
+		if err := ctx.Err(); err != nil {
+			return fmt.Errorf("stopping before the next write: %w", err)
+		}
 		if opts.Verbose {
 			_, _ = fmt.Fprintf(errOut, "  running: tea api -X PATCH /repos/%s/%s (archived=%v)\n", opts.ForgejoOwner, f.Name, f.WantArchived)
 		}

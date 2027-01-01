@@ -92,6 +92,10 @@ guarantees nothing is written, `--yes` still writes.
 The plan and its results go to stdout. Prompts, notices, errors and the
 `--verbose` commands go to stderr, so a pipe only carries results.
 
+Ctrl-C or `SIGTERM` cancels the run: the `gh` or `tea` call in flight is
+stopped, no further write starts, and the exit code is non-zero. A write that
+was already sent may still land, and a second signal kills outright.
+
 ## Configuration
 
 Flags win over environment variables (`FORGEJO_MIRROR_SYNC_GITHUB_OWNER`,
