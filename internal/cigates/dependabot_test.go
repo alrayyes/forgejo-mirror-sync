@@ -22,8 +22,9 @@ func TestDependabotWatchesEveryDockerfile(t *testing.T) {
 
 	var config struct {
 		Updates []struct {
-			Ecosystem string `yaml:"package-ecosystem"`
-			Directory string `yaml:"directory"`
+			Ecosystem   string   `yaml:"package-ecosystem"`
+			Directory   string   `yaml:"directory"`
+			Directories []string `yaml:"directories"`
 		} `yaml:"updates"`
 	}
 	require.NoError(t, yaml.Unmarshal(raw, &config))
@@ -32,7 +33,11 @@ func TestDependabotWatchesEveryDockerfile(t *testing.T) {
 
 	for _, update := range config.Updates {
 		if update.Ecosystem == "docker" {
-			watched = append(watched, filepath.Join("../..", update.Directory))
+			for _, directory := range append(update.Directories, update.Directory) {
+				if directory != "" {
+					watched = append(watched, filepath.Join("../..", directory))
+				}
+			}
 		}
 	}
 

@@ -17,12 +17,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  # The same version the pre-commit hook runs. When these two disagree the
-  # hook passes and the pipeline fails, and the reason isn't obvious from the
-  # failure.
-  GOLANGCI_LINT_VERSION: v2.13.1
-
 jobs:
   lint:
     needs: changes
@@ -37,29 +31,28 @@ jobs:
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Check the Go patch bump
-        run: ./scripts/test-bump-go.sh && shellcheck scripts/bump-go.sh scripts/test-bump-go.sh
+        run: ./scripts/test-hook-images.sh && ./scripts/test-bump-go.sh && ./scripts/tool.sh shellcheck scripts/bump-go.sh scripts/test-bump-go.sh
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
-        with:
-          version: ${{ env.GOLANGCI_LINT_VERSION }}
+      - name: golangci-lint
+        run: ./scripts/golangci-lint-docker.sh golangci-lint run ./...
       - name: gofmt
         # golangci-lint's formatter reports rather than rewrites here; this
         # is the check that a file was committed unformatted.
         run: gofmt -l . | (! grep .)
       - name: the secret scan reads a pull request's commits
-        run: ./scripts/test-secret-scan.sh && shellcheck scripts/test-secret-scan.sh scripts/fail-on-git-error.sh
+        run: ./scripts/test-secret-scan.sh && ./scripts/tool.sh shellcheck scripts/test-secret-scan.sh scripts/fail-on-git-error.sh
       - name: a Dependabot merge starts the workflows on main
-        run: ./scripts/test-dependabot-auto-merge.sh && shellcheck scripts/test-dependabot-auto-merge.sh
+        run: ./scripts/test-dependabot-auto-merge.sh && ./scripts/tool.sh shellcheck scripts/test-dependabot-auto-merge.sh
       - name: the coverage page is ReportGenerator's
-        run: ./scripts/test-coverage-report.sh && shellcheck scripts/test-coverage-report.sh
+        run: ./scripts/test-coverage-report.sh && ./scripts/tool.sh shellcheck scripts/test-coverage-report.sh
       # Report-only: prints functions nothing reaches that .deadcode-allow
       # doesn't list. A finding passes, a broken run fails. Not a hook.
       - name: deadcode (report-only)
         run: scripts/deadcode-report
       - name: the dead-code report's cases
-        run: sh scripts/test-deadcode-report && shellcheck scripts/deadcode-report scripts/test-deadcode-report
+        run: sh scripts/test-deadcode-report && ./scripts/tool.sh shellcheck scripts/deadcode-report scripts/test-deadcode-report
 
   test:
     needs: changes
@@ -160,13 +153,7 @@ jobs:
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: hadolint
-        # The same pinned digest the pre-commit hook runs, so the two
-        # cannot disagree about the version.
-        run: >-
-          docker run --rm -i
-          -v ${{ github.workspace }}/.hadolint.yaml:/.hadolint.yaml
-          hadolint/hadolint@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
-          < Dockerfile
+        run: ./scripts/tool.sh hadolint Dockerfile
 
   # Proves the image still builds before anyone merges, without
   # publishing anything — the release job is the one that pushes to GHCR.
@@ -315,13 +302,7 @@ jobs:
           echo "::error::the changes job didn't succeed, so nothing says this job isn't needed"
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
-        with:
-          version: v2.17.1
-          args: check
+      - run: ./scripts/tool.sh goreleaser check
 
   # Layout and structure. Style and mechanics are prose.yml — see its header
   # comment for why they're split out.

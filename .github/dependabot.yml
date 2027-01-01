@@ -155,3 +155,48 @@ updates:
       ltex-major:
         patterns: ["*"]
         update-types: [major]
+
+  # The stub Dockerfiles that pin the other tools the hooks and CI run.
+  - package-ecosystem: docker
+    directories:
+      - /.github/golangci-lint
+      - /.github/goreleaser
+      - /.github/hadolint
+      - /.github/shellcheck
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      hook-tools:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      hook-tools-major:
+        patterns: ["*"]
+        update-types: [major]
+
+  # The Go image. go-version.yml moves its version with go.mod, so only a
+  # rebuilt digest comes from here.
+  - package-ecosystem: docker
+    directory: /.github/golang
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    commit-message:
+      prefix: ci
+      include: scope
+    ignore:
+      - dependency-name: golang
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+    groups:
+      golang:
+        patterns: ["*"]

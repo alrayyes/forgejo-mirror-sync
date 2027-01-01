@@ -31,8 +31,9 @@
   `go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...`. No pre-push hook
   does: it would fail every push the day an advisory lands on `main`,
   whatever the push changed. Run it by hand when you want the full list.
-- **[`goreleaser`](https://goreleaser.com)**, for `goreleaser check` — only
-  validates `.goreleaser.yml`, never runs a real release locally.
+- **`shellcheck`, `goreleaser` and `hadolint`** need nothing installed:
+  `scripts/tool.sh` runs each from the image pinned in its
+  `.github/<tool>/Dockerfile`.
 
 One command installs the linters and the git hooks:
 
@@ -82,10 +83,9 @@ go vet ./...
 ./scripts/golangci-lint-docker.sh golangci-lint fmt ./...   # the fixer; `run` stays the check
 ./scripts/go-docker.sh go mod tidy -diff   # broader than `go mod edit -fmt`: catches a stale require too
 go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
-goreleaser check
+./scripts/tool.sh goreleaser check
 ./scripts/docker-build-check.sh local-check   # proves the shipped image still builds
-docker run --rm -i -v "$(pwd)/.hadolint.yaml:/.hadolint.yaml" \
-  hadolint/hadolint@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d < Dockerfile
+./scripts/tool.sh hadolint Dockerfile
 
 bun run format:check       # biome format, add --write to fix
 bun run lint:md
