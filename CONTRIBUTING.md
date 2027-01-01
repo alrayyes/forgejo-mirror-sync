@@ -55,6 +55,10 @@ file list, plus hadolint on the Dockerfile. Anything
 that needs the whole tree or a build, such as `golangci-lint run ./...` and
 the Docker build, runs in `pre-push` and CI.
 
+The secret scan runs in both hooks and CI through `scripts/gitleaks.sh`, from
+the image pinned in `.github/gitleaks/Dockerfile`: the staged changes at commit,
+the pushed commits no remote has yet at push.
+
 The grammar and spelling check in `pre-push` is the exception: it checks only
 the Markdown in your push, and all of it when `.ltex.json` or
 `scripts/lint-mechanics.sh` changed, so a push with no prose never starts the
