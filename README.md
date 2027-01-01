@@ -100,6 +100,10 @@ Flags win over environment variables (`FORGEJO_MIRROR_SYNC_GITHUB_OWNER`,
 `FORGEJO_MIRROR_SYNC_FORGEJO_OWNER`, and so on), which win over a config
 file, which wins over the built-in defaults shown in the flags list.
 
+A setting the tool can't read stops the run before anything is written: a
+boolean must be `true` or `false` (`1`, `0`, `t` and `f` work too), and an owner
+must be a plain username.
+
 ```sh
 forgejo-mirror-sync init
 ```
