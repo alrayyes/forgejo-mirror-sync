@@ -46,14 +46,30 @@ variable overrides it.
 ### Requirement: Configuration is validated once at startup
 
 The system SHALL reject an invalid fully layered configuration (an empty
-required owner) with a clear error before doing any work, rather than
-failing partway through or on whichever line first reads the bad value.
+required owner, an owner that isn't a plain username, or a value for a
+boolean setting that isn't a boolean) with a clear error before doing any
+work, rather than failing partway through or on whichever line first reads
+the bad value.
 
 #### Scenario: Empty owner after layering
 
 - **WHEN** the fully layered `github_owner` or `forgejo_owner` is empty
 - **THEN** the system reports an error naming which setting is invalid
   and does not attempt to list or mutate any repo
+
+#### Scenario: Owner that is not a username
+
+- **WHEN** the fully layered `github_owner` or `forgejo_owner` holds a
+  character a username cannot, such as `/` or `?`
+- **THEN** the system reports an error naming the setting and does not
+  attempt to list or mutate any repo
+
+#### Scenario: Mistyped boolean
+
+- **WHEN** `dry_run`, `yes` or `verbose` is set to a value that is not a
+  boolean, such as `ture`
+- **THEN** the system reports an error naming the setting and the value and
+  does not attempt to list or mutate any repo
 
 ### Requirement: `init` writes a starter config file
 
