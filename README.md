@@ -135,7 +135,8 @@ oversight (see the `Dockerfile`'s own comment).
 
 A daily job opens a pull request when a Go patch release ships, moving
 `go.mod` and the Go image pins. A new minor is moved by hand. The job needs the
-`RELEASE_TOKEN` secret.
+`RELEASE_TOKEN` secret, and so do the release and the Dependabot auto-merge: a
+merge made with the default token starts no workflow on `main`.
 
 ## Contributing
 
