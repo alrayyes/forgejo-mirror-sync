@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 
 tag="${1:?usage: docker-build-check.sh <tag>}"
 
-GOOS=linux GOARCH=amd64 go build -o forgejo-mirror-sync ./cmd/forgejo-mirror-sync
+./scripts/go-docker.sh env CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -buildvcs=false -o forgejo-mirror-sync ./cmd/forgejo-mirror-sync
 trap 'rm -f forgejo-mirror-sync; docker rmi -f "forgejo-mirror-sync:${tag}" >/dev/null 2>&1 || true' EXIT
 
 docker build -t "forgejo-mirror-sync:${tag}" .

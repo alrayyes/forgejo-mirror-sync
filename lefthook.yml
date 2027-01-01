@@ -57,16 +57,9 @@ pre-commit:
         - ".claude/**"
       run: ./scripts/vale.sh {staged_files}
 
-    # Pinned by digest rather than `latest`, like any other container
-    # image — dependencies.md's rule applies to an image named in a hook
-    # command just as much as one named in the Dockerfile itself.
     - name: hadolint
       glob: "Dockerfile"
-      run: >-
-        docker run --rm -i
-        -v "$(pwd)/.hadolint.yaml:/.hadolint.yaml"
-        hadolint/hadolint@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
-        < Dockerfile
+      run: ./scripts/tool.sh hadolint {staged_files}
 
 commit-msg:
   jobs:
@@ -88,8 +81,11 @@ commit-msg:
 pre-push:
   parallel: true
   jobs:
+    - name: hook-images-test
+      run: ./scripts/test-hook-images.sh && ./scripts/tool.sh shellcheck scripts/test-hook-images.sh scripts/tool.sh
+
     - name: bump-go-test
-      run: ./scripts/test-bump-go.sh && shellcheck scripts/bump-go.sh scripts/test-bump-go.sh
+      run: ./scripts/test-bump-go.sh && ./scripts/tool.sh shellcheck scripts/bump-go.sh scripts/test-bump-go.sh
 
     # The dead-code report's own cases. The report itself runs in CI only.
     - name: deadcode-report-test
@@ -125,21 +121,21 @@ pre-push:
       run: ./scripts/test-secret-scan.sh
 
     - name: test-release-type
-      run: ./scripts/test-check-release-type.sh && ./scripts/test-release-type-step.sh && shellcheck scripts/*release-type*
+      run: ./scripts/test-check-release-type.sh && ./scripts/test-release-type-step.sh && ./scripts/tool.sh shellcheck scripts/*release-type*
 
     - name: test-gitleaks-hooks
       run: >-
         ./scripts/test-gitleaks-hooks.sh &&
-        shellcheck scripts/gitleaks.sh scripts/test-gitleaks-hooks.sh
+        ./scripts/tool.sh shellcheck scripts/gitleaks.sh scripts/test-gitleaks-hooks.sh
 
     - name: test-coverage-report
-      run: ./scripts/test-coverage-report.sh && shellcheck scripts/test-coverage-report.sh
+      run: ./scripts/test-coverage-report.sh && ./scripts/tool.sh shellcheck scripts/test-coverage-report.sh
 
     - name: test-dependabot-auto-merge
-      run: ./scripts/test-dependabot-auto-merge.sh && shellcheck scripts/test-dependabot-auto-merge.sh
+      run: ./scripts/test-dependabot-auto-merge.sh && ./scripts/tool.sh shellcheck scripts/test-dependabot-auto-merge.sh
 
     - name: goreleaser-check
-      run: goreleaser check
+      run: ./scripts/tool.sh goreleaser check
 
     # These are `package.json` scripts rather than the commands spelled out,
     # because CI runs the same ones and a literal copied into two files drifts
