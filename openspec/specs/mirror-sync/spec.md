@@ -170,6 +170,17 @@ under any flag combination.
   name/owner and the archived value being set, and never a token or a
   full response body
 
+### Requirement: Only the plan and its results go to stdout
+
+The system SHALL print the plan and its results to stdout, and SHALL print
+prompts, notices, errors and the commands `--verbose` reports to stderr.
+
+#### Scenario: Piped output with a failing write
+
+- **WHEN** the output is piped and a write fails
+- **THEN** stdout holds the plan and any successful results, and the
+  failure is on stderr
+
 ### Requirement: Nothing here handles a GitHub or Forgejo credential directly
 
 The system SHALL read from GitHub and write to Forgejo only through
