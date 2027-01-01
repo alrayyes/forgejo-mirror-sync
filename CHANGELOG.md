@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.15](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.14...v0.4.15) (2027-01-01)
+
+
+### Bug Fixes
+
+* print diagnostics to stderr ([f7bb4df](https://github.com/alrayyes/forgejo-mirror-sync/commit/f7bb4df6d13fb33801f418d5e033c6341852bc08))
+
 ## [0.4.14](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.13...v0.4.14) (2027-01-01)
 
 

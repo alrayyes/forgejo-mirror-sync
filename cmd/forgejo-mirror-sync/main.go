@@ -133,11 +133,11 @@ func runRoot(cmd *cobra.Command, v *viper.Viper) error {
 	opts.Interactive = term.IsTerminal(int(os.Stdin.Fd()))
 
 	out := cmd.OutOrStdout()
-	if err := MaybeOfferInit(out, cmd.InOrStdin(), configPath, configExists, relevantEnvSet(), opts.Interactive, opts.Yes); err != nil {
+	if err := MaybeOfferInit(cmd.ErrOrStderr(), cmd.InOrStdin(), configPath, configExists, relevantEnvSet(), opts.Interactive, opts.Yes); err != nil {
 		return err
 	}
 
-	return Run(cmd.Context(), out, cmd.InOrStdin(), runner.Exec{}, opts)
+	return Run(cmd.Context(), out, cmd.ErrOrStderr(), cmd.InOrStdin(), runner.Exec{}, opts)
 }
 
 // readConfigFile locates forgejo-mirror-sync's config file under the XDG
@@ -341,7 +341,7 @@ type commands interface {
 
 // Run does the actual work: list both sides, compute the plan, print it,
 // confirm, then act. r is injectable so tests never shell out for real.
-func Run(ctx context.Context, out io.Writer, in io.Reader, r commands, opts Options) error {
+func Run(ctx context.Context, out, errOut io.Writer, in io.Reader, r commands, opts Options) error {
 	githubRepos, err := (ghsource.Lister{Runner: r}).PublicRepos(ctx, opts.GitHubOwner)
 	if err != nil {
 		return fmt.Errorf("listing GitHub repos: %w", err)
@@ -374,7 +374,7 @@ func Run(ctx context.Context, out io.Writer, in io.Reader, r commands, opts Opti
 		}
 
 		prompt := fmt.Sprintf("Create %d mirror(s) and fix %d archived flag(s)?", len(result.ToCreate), len(result.ToArchiveFix))
-		ok, err := confirm.Ask(out, in, prompt)
+		ok, err := confirm.Ask(errOut, in, prompt)
 		if err != nil {
 			return fmt.Errorf("reading confirmation: %w", err)
 		}
@@ -385,18 +385,18 @@ func Run(ctx context.Context, out io.Writer, in io.Reader, r commands, opts Opti
 		}
 	}
 
-	return apply(ctx, out, forgejoClient, opts, result)
+	return apply(ctx, out, errOut, forgejoClient, opts, result)
 }
 
-func apply(ctx context.Context, out io.Writer, client forgejo.Client, opts Options, result plan.Result) error {
+func apply(ctx context.Context, out, errOut io.Writer, client forgejo.Client, opts Options, result plan.Result) error {
 	var failures int
 
 	for _, c := range result.ToCreate {
 		if opts.Verbose {
-			_, _ = fmt.Fprintf(out, "  running: tea api -X POST /repos/migrate (repo_owner=%s repo_name=%s)\n", opts.ForgejoOwner, c.Name)
+			_, _ = fmt.Fprintf(errOut, "  running: tea api -X POST /repos/migrate (repo_owner=%s repo_name=%s)\n", opts.ForgejoOwner, c.Name)
 		}
 		if err := client.CreateMirror(ctx, opts.ForgejoOwner, c.Name, c.CloneURL); err != nil {
-			_, _ = fmt.Fprintf(out, "  failed to create mirror for %s: %v\n", c.Name, err)
+			_, _ = fmt.Fprintf(errOut, "  failed to create mirror for %s: %v\n", c.Name, err)
 			failures++
 
 			continue
@@ -406,10 +406,10 @@ func apply(ctx context.Context, out io.Writer, client forgejo.Client, opts Optio
 
 	for _, f := range result.ToArchiveFix {
 		if opts.Verbose {
-			_, _ = fmt.Fprintf(out, "  running: tea api -X PATCH /repos/%s/%s (archived=%v)\n", opts.ForgejoOwner, f.Name, f.WantArchived)
+			_, _ = fmt.Fprintf(errOut, "  running: tea api -X PATCH /repos/%s/%s (archived=%v)\n", opts.ForgejoOwner, f.Name, f.WantArchived)
 		}
 		if err := client.SetArchived(ctx, opts.ForgejoOwner, f.Name, f.WantArchived); err != nil {
-			_, _ = fmt.Fprintf(out, "  failed to set archived=%v for %s: %v\n", f.WantArchived, f.Name, err)
+			_, _ = fmt.Fprintf(errOut, "  failed to set archived=%v for %s: %v\n", f.WantArchived, f.Name, err)
 			failures++
 
 			continue
