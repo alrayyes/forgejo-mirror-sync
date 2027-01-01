@@ -86,12 +86,13 @@ commit-msg:
 # Parallel because of that: nothing here touches a file, so no job can be
 # reading what another is rewriting.
 # A job's glob says which pushes it can judge; once it runs it checks the whole
-# tree. gitleaks has none: a secret can be in any file.
+# tree. lefthook drops deleted files before matching, so the Go jobs have none:
+# a push that removes code must still build and test. Nor does gitleaks (a secret
+# can be in any file) or hook-images-test (it reads the whole tree).
 pre-push:
   parallel: true
   jobs:
     - name: hook-images-test
-      glob: ["lefthook.yml", "scripts/**", ".github/**"]
       run: ./scripts/test-hook-images.sh && ./scripts/tool.sh shellcheck scripts/test-hook-images.sh scripts/tool.sh
 
     - name: bump-go-test
@@ -104,32 +105,11 @@ pre-push:
       run: ./scripts/test-deadcode-report
 
     - name: test
-      glob:
-        [
-          "*.go",
-          "go.mod",
-          "go.sum",
-          "**/testdata/**",
-          "Dockerfile",
-          "**/Dockerfile",
-          "lefthook.yml",
-          ".github/**",
-          "scripts/**",
-        ]
       run: ./scripts/go-docker.sh go test ./...
 
     # Whole packages are type-checked, so there is no staged-files form;
     # check mode only, never `fmt`. Same command CI runs.
     - name: golangci-lint
-      glob:
-        [
-          "*.go",
-          "go.mod",
-          "go.sum",
-          ".golangci.yml",
-          ".github/golangci-lint/Dockerfile",
-          "scripts/golangci-lint-docker.sh",
-        ]
       run: ./scripts/golangci-lint-docker.sh golangci-lint run ./...
 
     # No check-only flag on `go mod edit -fmt`, so the gate is running it
@@ -145,15 +125,6 @@ pre-push:
     # their own. Pre-push/CI only, per go-mod.md: -diff can hit the
     # network on a cold module cache, which is too much for pre-commit.
     - name: gomod-tidy
-      glob:
-        [
-          "*.go",
-          "go.mod",
-          "go.sum",
-          "**/testdata/**",
-          ".github/golang/Dockerfile",
-          "scripts/go-docker.sh",
-        ]
       run: ./scripts/go-docker.sh go mod tidy -diff
 
     - name: gitleaks
@@ -173,6 +144,8 @@ pre-push:
       glob:
         [
           "scripts/*gitleaks*",
+          ".gitleaks.toml",
+          ".github/workflows/gitleaks.yml",
           "scripts/fail-on-git-error.sh",
           "lefthook.yml",
           ".github/gitleaks/**",
@@ -203,7 +176,7 @@ pre-push:
     # because CI runs the same ones and a literal copied into two files drifts
     # the first time somebody edits one of them.
     - name: biome
-      glob: ["*.{md,yml,yaml,json}", "bun.lock"]
+      glob: ["*.{md,yml,yaml,json}", ".editorconfig", "bun.lock"]
       run: bun run format:check
 
     - name: sort-package-json
@@ -245,14 +218,4 @@ pre-push:
 
     # Not in pre-commit, since a build ignores the commit.
     - name: docker-build
-      glob:
-        [
-          "*.go",
-          "go.mod",
-          "go.sum",
-          "Dockerfile",
-          ".dockerignore",
-          ".github/golang/Dockerfile",
-          "scripts/docker-build-check.sh",
-        ]
       run: ./scripts/docker-build-check.sh pre-push-check

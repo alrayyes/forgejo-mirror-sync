@@ -3,6 +3,7 @@ package cigates_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -71,13 +72,18 @@ func TestPreCommitJudgesOnlyStagedFiles(t *testing.T) {
 	assert.Contains(t, findJob(t, jobs, "biome").Glob, "json")
 }
 
+// lefthook drops deleted files before it matches a glob, so a push that removes
+// Go code would skip these. hook-images-test reads the whole tree.
+var ungated = []string{"gitleaks", "test", "golangci-lint", "gomod-tidy", "docker-build", "hook-images-test"}
+
 // A job with no glob runs for a push that holds nothing it can judge.
 func TestPrePushJobsHaveGlobs(t *testing.T) {
 	t.Parallel()
 
 	for _, candidate := range readHooks(t).PrePush.Jobs {
-		// A secret can be in any file.
-		if candidate.Name == "gitleaks" {
+		if slices.Contains(ungated, candidate.Name) {
+			assert.Empty(t, candidate.Glob, candidate.Name)
+
 			continue
 		}
 
@@ -85,7 +91,8 @@ func TestPrePushJobsHaveGlobs(t *testing.T) {
 	}
 }
 
-// Installing packages runs `prepare`, which would put the hooks on a runner.
+// Installing packages runs `prepare`, which installs the hooks on a runner too.
+// LEFTHOOK=0 keeps them from running.
 func TestWorkflowsInstallWithoutHooks(t *testing.T) {
 	t.Parallel()
 
