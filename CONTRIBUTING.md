@@ -54,6 +54,10 @@ file list, plus hadolint on the Dockerfile. Anything
 that needs the whole tree or a build, such as `golangci-lint run ./...` and
 the Docker build, runs in `pre-push` and CI.
 
+A pull request that only touches documentation skips the code jobs in `ci`;
+the `changes` job decides, and any path it doesn't know counts as code. A skipped
+required check counts as a success, so nothing waits on it.
+
 The secret scan runs in both hooks and CI through `scripts/gitleaks.sh`, from
 the image pinned in `.github/gitleaks/Dockerfile`: the staged changes at commit,
 the pushed commits no remote has yet at push.

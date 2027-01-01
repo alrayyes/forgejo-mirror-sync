@@ -15,6 +15,7 @@ import (
 )
 
 type step struct {
+	ID  string `yaml:"id"`
 	If  string `yaml:"if"`
 	Run string `yaml:"run"`
 }
