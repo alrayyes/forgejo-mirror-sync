@@ -156,6 +156,15 @@ func readConfigFile(v *viper.Viper) (path string, exists bool, err error) {
 		return found, true, fmt.Errorf("reading config file %s: %w", found, err)
 	}
 
+	data, err := os.ReadFile(filepath.Clean(found))
+	if err != nil {
+		return found, true, fmt.Errorf("reading config file %s: %w", found, err)
+	}
+
+	if err := config.CheckFile(data); err != nil {
+		return found, true, fmt.Errorf("invalid configuration: %s: %w", found, err)
+	}
+
 	return found, true, nil
 }
 

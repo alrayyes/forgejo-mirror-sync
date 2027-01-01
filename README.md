@@ -97,7 +97,8 @@ file, which wins over the built-in defaults shown in the flags list.
 
 A value the tool can't read stops the run before anything is written: a
 boolean must be `true` or `false` (`1`, `0`, `t` and `f` work too), and an owner
-must be a plain username.
+must be a plain username. So does a key in the config file that isn't a
+setting, such as `dry-run` for `dry_run`.
 
 ```sh
 forgejo-mirror-sync init

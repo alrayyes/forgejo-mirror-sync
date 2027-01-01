@@ -71,6 +71,24 @@ the bad value.
 - **THEN** the system reports an error naming the setting and the value and
   does not attempt to list or mutate any repo
 
+### Requirement: An unknown config file key stops the run
+
+The system SHALL reject a config file holding a key that isn't a setting,
+or a setting holding a list or nested block, naming the key, before doing any
+work.
+
+#### Scenario: A flag's spelling used as a key
+
+- **WHEN** the config file sets `dry-run` instead of `dry_run`
+- **THEN** the system reports an error naming `dry-run` and does not
+  attempt to list or mutate any repo
+
+#### Scenario: A setting indented under another
+
+- **WHEN** the config file holds `dry_run: true` indented under `yes:`
+- **THEN** the system reports an error naming `yes` and does not attempt to
+  list or mutate any repo
+
 ### Requirement: `init` writes a starter config file
 
 The system SHALL, given the `init` command, write a config file
