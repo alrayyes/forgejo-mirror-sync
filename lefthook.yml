@@ -87,8 +87,9 @@ commit-msg:
 # reading what another is rewriting.
 # A job's glob says which pushes it can judge; once it runs it checks the whole
 # tree. lefthook drops deleted files before matching, so the Go jobs have none:
-# a push that removes code must still build and test. Nor does gitleaks (a secret
-# can be in any file) or hook-images-test (it reads the whole tree).
+# removing code beside other changes must still build and test (a push of only
+# deletions still skips every job but gitleaks). Nor does gitleaks (a secret can
+# be in any file) or hook-images-test (it reads the whole tree).
 pre-push:
   parallel: true
   jobs:
@@ -129,7 +130,8 @@ pre-push:
 
     # lefthook skips a pre-push job when no file that still exists is being
     # pushed, and a secret can leave in a commit whose file a later one deletes.
-    # A `files` list that's never empty stops that; the script ignores it (#175).
+    # A never-empty `files` list that `run` names stops that; the script ignores
+    # it (#175).
     - name: gitleaks
       files: echo lefthook.yml
       run: ./scripts/gitleaks.sh outgoing {files}

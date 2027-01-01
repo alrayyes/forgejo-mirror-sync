@@ -67,6 +67,7 @@ echo "ok: a secret in a pushed branch or tag that isn't checked out fails"
 lefthook="$root/node_modules/.bin/lefthook"
 [ -x "$lefthook" ] || lefthook=$(command -v lefthook) || fail "no lefthook: run bun install"
 cp "$root/lefthook.yml" "$repo/"
+sed -i 's/^output: .*/output: [execution, failure]/' "$repo/lefthook.yml"
 git -C "$repo" checkout -q main
 git -C "$repo" reset -q --hard refs/remotes/origin/main
 git -C "$repo" remote add origin "$repo"
@@ -87,7 +88,7 @@ git -C "$repo" reset -q --hard refs/remotes/origin/main
 git -C "$repo" rm -q .gitleaks.toml
 git -C "$repo" commit -q -m 'only a deletion'
 out=$(push) || fail "lefthook: a clean deletion is refused: $out"
-case $out in *'no matching push files'*) fail "lefthook: a push that only deletes skips the scan" ;; esac
+case $out in *'no leaks found'*) ;; *) fail "lefthook: a push that only deletes skips the scan: $out" ;; esac
 echo "ok: lefthook runs the scan on a push that only deletes"
 
 for hook in 'pre-commit:staged' 'pre-push:outgoing {files}'; do
