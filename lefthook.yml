@@ -115,6 +115,7 @@ pre-push:
 
     - name: gitleaks
       run: ./scripts/gitleaks.sh outgoing
+      use_stdin: true
 
     - name: test-secret-scan
       run: ./scripts/test-secret-scan.sh

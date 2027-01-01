@@ -13,10 +13,21 @@ staged)
 	guard=scripts/fail-on-git-error.sh
 	set -- git --pre-commit --staged --redact --no-banner .
 	;;
-# Every commit on HEAD that no remote has yet.
+# Every commit being pushed that no remote has yet. git lists what's pushed on
+# pre-push's stdin; run by hand, with none, it reads HEAD.
 outgoing)
 	guard=scripts/fail-on-git-error.sh
-	set -- git --redact --no-banner --log-opts="HEAD --not --remotes --diff-merges=remerge" .
+	refs='' listed=''
+	if [ ! -t 0 ]; then
+		while read -r _ sha _; do
+			listed=yes
+			# All zeros is a deleted branch, which sends nothing.
+			case $sha in *[!0]*) refs="$refs $sha" ;; esac
+		done
+	fi
+	[ -n "$listed" ] || refs=HEAD
+	[ -n "$refs" ] || exit 0
+	set -- git --redact --no-banner --log-opts="$refs --not --remotes --diff-merges=remerge" .
 	;;
 esac
 

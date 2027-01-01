@@ -57,7 +57,7 @@ the Docker build, runs in `pre-push` and CI.
 
 The secret scan runs in both hooks and CI through `scripts/gitleaks.sh`, from
 the image pinned in `.github/gitleaks/Dockerfile`: the staged changes at commit,
-the commits no remote has yet at push.
+the pushed commits no remote has yet at push.
 
 The grammar and spelling check in `pre-push` is the exception: it checks only
 the Markdown in your push, and all of it when `.ltex.json` or
