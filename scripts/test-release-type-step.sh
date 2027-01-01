@@ -102,7 +102,8 @@ title() {
 	failed=1
 }
 # Branch protection requires the check by its job's name.
-grep -qx '  pr-title:' "$root/.github/workflows/pr-title.yml" ||
+{ grep -qx '  pr-title:' "$root/.github/workflows/pr-title.yml" &&
+	! grep -q '^    name:' "$root/.github/workflows/pr-title.yml"; } ||
 	{ echo 'FAIL: the title check is not named pr-title'; failed=1; }
 
 title fail 'title: fix on docs' README.md
