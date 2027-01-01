@@ -183,3 +183,14 @@ store, or transmit a credential itself.
 - **THEN** it does so by invoking an external, already-authenticated
   command-line tool rather than making a direct, credentialed API call
   itself
+
+### Requirement: Report a write or read Forgejo rejects
+
+The system SHALL treat any non-2xx answer from Forgejo as a failure, whatever
+`tea` exits with, and exit non-zero.
+
+#### Scenario: Forgejo rejects a mirror create
+
+- **WHEN** Forgejo answers a mirror create with HTTP 422
+- **THEN** the system reports the status and Forgejo's message instead of
+  reporting the mirror as created

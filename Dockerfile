@@ -1,12 +1,9 @@
-FROM debian:bookworm-slim@sha256:88200866dfff7ea7f5cbcb6ec7c8a701889efe6fe859fe64d6990e4b07ea4171
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 
-# gh and tea, pinned by version and checksum. This tool shells out to both
-# — see internal/runner's package doc — so the image needs them installed
-# the same way a host would, not just a Go runtime to run the binary below.
-# go-releases.md's "COPY, don't recompile" is about the Go binary this repo
-# builds; it doesn't extend to dependencies that were never Go source here
-# to begin with. amd64 only for now — arm64 is a follow-up, tracked in the
-# repo's own issue tracker.
+# gh and tea, pinned by version and checksum. This tool shells out to both (see
+# internal/runner's package doc), so the image installs them the way a host
+# would. The Go binary is copied in prebuilt; these were never built here.
+# linux/amd64 only: the pins below are that architecture's binaries.
 ARG GH_VERSION=2.100.0
 ARG GH_SHA256=e4d4bb4498e8d007abe545b6568926793ace1b6447da598294a610018cb164be
 ARG TEA_VERSION=0.16.0
@@ -30,8 +27,7 @@ RUN apt-get update \
     && apt-get purge -y --auto-remove curl xz-utils \
     && rm -rf /tmp/* /var/lib/apt/lists/*
 
-# The binary goreleaser already cross-compiled — see go-releases.md's
-# Dockerfile section for why this doesn't run `go build` itself.
+# The binary goreleaser already cross-compiled, so nothing is built twice.
 COPY forgejo-mirror-sync /usr/local/bin/forgejo-mirror-sync
 
 RUN useradd --system --create-home --home-dir /home/mirror-sync mirror-sync

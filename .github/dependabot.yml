@@ -82,6 +82,40 @@ updates:
         patterns: ["*"]
         update-types: [major]
 
+  # The stub Dockerfile that pins gitleaks for scripts/gitleaks.sh. ci: because
+  # it changes the pipeline, not what ships.
+  - package-ecosystem: docker
+    directory: /.github/gitleaks
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      gitleaks:
+        patterns: ["*"]
+
+  # The shipped image's base. fix: because it changes what ships, so a bump
+  # cuts a release.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    commit-message:
+      prefix: fix
+      include: scope
+    groups:
+      # No update-types: bookworm-slim only ever gets digest bumps, which
+      # carry no version number for a typed group to match.
+      base-image:
+        patterns: ["*"]
+
   # The stub Dockerfile that pins Vale for scripts/vale.sh. ci: because it
   # changes the pipeline, not what ships.
   - package-ecosystem: docker

@@ -10,10 +10,9 @@
   (`scripts/go-docker.sh`, `scripts/golangci-lint-docker.sh`) rather than
   whatever your host happens to have — a host `go`/`golangci-lint` pair
   can drift out of sync with each other, or with what `go.mod` declares,
-  independently of anything in this repo. `rules/go-mod.md`,
-  `rules/go-lint.md`. Also what `scripts/docker-build-check.sh` and
-  hadolint both need, for the shipped image itself (see the README's
-  Docker section).
+  independently of anything in this repo. Also what
+  `scripts/docker-build-check.sh` and hadolint both need, for the shipped
+  image itself (see the README's Docker section).
 - **[bun](https://bun.sh)** for the tooling that isn't Go — commitlint,
   Biome, markdownlint, and the [lefthook](https://lefthook.dev) that runs
   the git hooks. There's a `package.json`, but nothing here is JavaScript;
@@ -24,8 +23,8 @@
   packages. `.github/vale/Dockerfile` is the one place the image is pinned, and
   Dependabot bumps it there.
 
-  `ltex-cli-plus` needs nothing installed: the hook fetches and caches it
-  on first use.
+  `ltex-cli-plus` needs nothing installed either: `scripts/lint-mechanics.sh`
+  runs it under docker, from the image pinned in `.github/ltex/Dockerfile`.
 
 - **[`govulncheck`](https://go.dev/doc/tutorial/govulncheck)** needs nothing
   installed: CI runs it with
@@ -55,10 +54,18 @@ file list, plus hadolint on the Dockerfile. Anything
 that needs the whole tree or a build, such as `golangci-lint run ./...` and
 the Docker build, runs in `pre-push` and CI.
 
+The secret scan runs in both hooks and CI through `scripts/gitleaks.sh`, from
+the image pinned in `.github/gitleaks/Dockerfile`: the staged changes at commit,
+the pushed commits no remote has yet at push.
+
 The grammar and spelling check in `pre-push` is the exception: it checks only
 the Markdown in your push, and all of it when `.ltex.json` or
 `scripts/lint-mechanics.sh` changed, so a push with no prose never starts the
 JVM. CI and `bun run lint:mechanics` check every document.
+
+`internal/forgejo` has a contract test that drives the real `tea` against a
+fake Forgejo. It skips when `tea` isn't on your `PATH`, which includes the
+pinned Go image; CI installs the `Dockerfile`'s version and fails without it.
 
 ```sh
 go build ./...              # host go — nothing to pin, doesn't need a matched version
@@ -116,7 +123,8 @@ redirected into the file.
   `internal/runner.Runner` interface rather than talking HTTP directly, so
   neither package ever handles a token — the CLI already authenticated on
   the host does, and that's also what makes both packages testable with a
-  fake `Runner` instead of a live network call.
+  fake `Runner` instead of a live network call. `tea api` exits 0 on an
+  HTTP error, so `internal/forgejo` reads the status it prints with `-i`.
 - `internal/confirm` is the interactive yes/no prompt, with the reader and
   writer injectable for tests.
 - `internal/config` holds the settings' shape, defaults and validation,
