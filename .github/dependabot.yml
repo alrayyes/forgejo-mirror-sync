@@ -95,12 +95,10 @@ updates:
       prefix: fix
       include: scope
     groups:
+      # No update-types: bookworm-slim only ever gets digest bumps, which
+      # carry no version number for a typed group to match.
       base-image:
         patterns: ["*"]
-        update-types: [minor, patch]
-      base-image-major:
-        patterns: ["*"]
-        update-types: [major]
 
   # The stub Dockerfile that pins Vale for scripts/vale.sh. ci: because it
   # changes the pipeline, not what ships.
