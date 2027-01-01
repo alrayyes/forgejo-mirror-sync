@@ -4,6 +4,8 @@
 # Grows a job here the same PR that adds the tool it runs — a linter with no
 # hook is a linter you only meet at CI.
 
+output: [failure]
+
 # pre-commit judges only what the commit contains: every command takes
 # {staged_files} behind a glob. It may write, only to staged files, and
 # stage_fixed restages them — a commit should not fail over a quote style a
@@ -39,13 +41,18 @@ pre-commit:
     # produced. The other order has markdownlint fixing something Biome is
     # about to overwrite.
     - name: biome
-      glob: "*.{md,yml,yaml}"
+      glob: "*.{md,yml,yaml,json}"
       run: bunx biome format --write {staged_files}
       stage_fixed: true
 
     - name: markdownlint
       glob: "*.md"
-      run: bunx markdownlint-cli2 {staged_files}
+      run: bunx markdownlint-cli2 --no-globs {staged_files}
+
+    - name: sort-package-json
+      glob: "package.json"
+      run: bunx sort-package-json {staged_files}
+      stage_fixed: true
 
     # Fast enough for a commit. LTeX is not — around ten seconds a file — so
     # mechanics run at push instead, where the wait is paid once rather than
@@ -78,6 +85,10 @@ commit-msg:
 #
 # Parallel because of that: nothing here touches a file, so no job can be
 # reading what another is rewriting.
+# A job's glob says which pushes it can judge; once it runs it checks the whole
+# tree. lefthook drops deleted files before matching, so the Go jobs have none:
+# a push that removes code must still build and test. Nor does gitleaks (a secret
+# can be in any file) or hook-images-test (it reads the whole tree).
 pre-push:
   parallel: true
   jobs:
@@ -85,10 +96,12 @@ pre-push:
       run: ./scripts/test-hook-images.sh && ./scripts/tool.sh shellcheck scripts/test-hook-images.sh scripts/tool.sh
 
     - name: bump-go-test
+      glob: ["scripts/*bump-go*", "scripts/tool.sh", "go.mod", ".github/**"]
       run: ./scripts/test-bump-go.sh && ./scripts/tool.sh shellcheck scripts/bump-go.sh scripts/test-bump-go.sh
 
     # The dead-code report's own cases. The report itself runs in CI only.
     - name: deadcode-report-test
+      glob: ["scripts/*deadcode*", "scripts/tool.sh", ".goreleaser.yml"]
       run: ./scripts/test-deadcode-report
 
     - name: test
@@ -103,6 +116,7 @@ pre-push:
     # again and diffing. A no-op on a go.mod pre-commit already canonicalized;
     # only fails if that got bypassed.
     - name: gomod
+      glob: ["go.mod", ".github/golang/Dockerfile", "scripts/go-docker.sh"]
       run: ./scripts/go-docker.sh sh -c 'go mod edit -fmt go.mod && git diff --exit-code go.mod'
 
     # Broader than the formatting check above: a stale require, a
@@ -118,32 +132,59 @@ pre-push:
       use_stdin: true
 
     - name: test-secret-scan
+      glob:
+        ["scripts/**", ".github/workflows/gitleaks.yml", ".github/gitleaks/**"]
       run: ./scripts/test-secret-scan.sh
 
     - name: test-release-type
+      glob: ["scripts/*release-type*", "lefthook.yml", ".github/workflows/**"]
       run: ./scripts/test-check-release-type.sh && ./scripts/test-release-type-step.sh && ./scripts/tool.sh shellcheck scripts/*release-type*
 
     - name: test-gitleaks-hooks
+      glob:
+        [
+          "scripts/*gitleaks*",
+          ".gitleaks.toml",
+          ".github/workflows/gitleaks.yml",
+          "scripts/fail-on-git-error.sh",
+          "lefthook.yml",
+          ".github/gitleaks/**",
+        ]
       run: >-
         ./scripts/test-gitleaks-hooks.sh &&
         ./scripts/tool.sh shellcheck scripts/gitleaks.sh scripts/test-gitleaks-hooks.sh
 
     - name: test-coverage-report
+      glob:
+        [
+          "scripts/*coverage*",
+          "scripts/build-reports-site.sh",
+          ".github/workflows/ci.yml",
+        ]
       run: ./scripts/test-coverage-report.sh && ./scripts/tool.sh shellcheck scripts/test-coverage-report.sh
 
     - name: test-dependabot-auto-merge
+      glob: ["scripts/*dependabot*", ".github/workflows/**"]
       run: ./scripts/test-dependabot-auto-merge.sh && ./scripts/tool.sh shellcheck scripts/test-dependabot-auto-merge.sh
 
     - name: goreleaser-check
+      glob:
+        [".goreleaser.yml", ".github/goreleaser/Dockerfile", "scripts/tool.sh"]
       run: ./scripts/tool.sh goreleaser check
 
     # These are `package.json` scripts rather than the commands spelled out,
     # because CI runs the same ones and a literal copied into two files drifts
     # the first time somebody edits one of them.
     - name: biome
+      glob: ["*.{md,yml,yaml,json}", ".editorconfig", "bun.lock"]
       run: bun run format:check
 
+    - name: sort-package-json
+      glob: "package.json"
+      run: bun run sort-package-json:check
+
     - name: markdownlint
+      glob: ["*.md", ".markdownlint-cli2.yaml", "bun.lock"]
       run: bun run lint:md
 
     # Every other linter here runs at commit, at push and in CI. Vale ran at
@@ -151,6 +192,15 @@ pre-push:
     # workflow as a block of bash with nothing a hook could reuse. It is a
     # script now, and this is the whole-tree run that was missing.
     - name: vale
+      glob:
+        [
+          "*.md",
+          ".vale.ini",
+          "styles/**",
+          ".github/vale/Dockerfile",
+          "scripts/vale.sh",
+          "scripts/lint-prose.sh",
+        ]
       run: bun run lint:prose
 
     # Grammar and spelling. Left out of pre-commit on the grounds that it
@@ -166,7 +216,6 @@ pre-push:
         - ".github/ltex/Dockerfile"
       run: ./scripts/lint-mechanics.sh {push_files}
 
-    # Unconditional: the check nothing gets past regardless of what changed,
-    # same as `test`. Not in pre-commit, since a build ignores the commit.
+    # Not in pre-commit, since a build ignores the commit.
     - name: docker-build
       run: ./scripts/docker-build-check.sh pre-push-check
