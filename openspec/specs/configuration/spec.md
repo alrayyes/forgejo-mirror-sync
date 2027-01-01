@@ -140,6 +140,12 @@ there.
 - **THEN** the system makes no change to that file and reports that one
   already exists
 
+#### Scenario: macOS
+
+- **WHEN** the system runs on macOS without `XDG_CONFIG_HOME`
+- **THEN** the config path is under `~/.config`, and a config file found only
+  under `~/Library/Application Support` is still read
+
 ### Requirement: A first run with nothing configured offers to write a config file
 
 The system SHALL, when no config file exists and no relevant environment
