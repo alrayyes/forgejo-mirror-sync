@@ -31,6 +31,17 @@ overrides either.
   sets a different `github_owner`, with no `--github-owner` flag given
 - **THEN** the environment variable's value is used
 
+### Requirement: An unreachable config file stops the run
+
+The system SHALL report a config file it can't reach as an error naming its
+path, and SHALL treat only a path that doesn't exist as no config file.
+
+#### Scenario: A config directory the user can't read
+
+- **WHEN** a directory on the config search path can't be read
+- **THEN** the system reports an error and does not attempt to list or mutate
+  any repo
+
 ### Requirement: The config file overrides built-in defaults
 
 The system SHALL prefer a setting's value in the config file over its

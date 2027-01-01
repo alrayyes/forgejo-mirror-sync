@@ -18,10 +18,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/adrg/xdg"
 	"github.com/alrayyes/forgejo-mirror-sync/internal/config"
@@ -144,11 +146,9 @@ func runRoot(cmd *cobra.Command, v *viper.Viper) error {
 // directory — for display, and for maybeOfferInit to write to — regardless
 // of whether one was found.
 func readConfigFile(v *viper.Viper) (path string, exists bool, err error) {
-	displayPath := filepath.Join(xdg.ConfigHome, configRelPath)
-
-	found, searchErr := xdg.SearchConfigFile(configRelPath)
-	if searchErr != nil {
-		return displayPath, false, nil
+	found, exists, err := findConfigFile()
+	if err != nil || !exists {
+		return found, false, err
 	}
 
 	v.SetConfigFile(found)
@@ -166,6 +166,25 @@ func readConfigFile(v *viper.Viper) (path string, exists bool, err error) {
 	}
 
 	return found, true, nil
+}
+
+// findConfigFile returns the first config file on xdg's search path, or where
+// one would go. It stats the candidates itself because xdg.SearchConfigFile
+// reports one it can't reach as absent, which drops a `dry_run: true`.
+func findConfigFile() (path string, exists bool, err error) {
+	for _, dir := range append([]string{xdg.ConfigHome}, xdg.ConfigDirs...) {
+		candidate := filepath.Join(dir, configRelPath)
+
+		switch _, err := os.Stat(candidate); {
+		case err == nil:
+			return candidate, true, nil
+		case errors.Is(err, fs.ErrNotExist), errors.Is(err, syscall.ENOTDIR):
+		default:
+			return candidate, false, fmt.Errorf("reading config file %s: %w", candidate, err)
+		}
+	}
+
+	return filepath.Join(xdg.ConfigHome, configRelPath), false, nil
 }
 
 func relevantEnvSet() bool {
