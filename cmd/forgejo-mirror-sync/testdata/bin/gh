@@ -1,0 +1,2 @@
+#!/bin/sh
+echo '[{"name":"new-ok"},{"name":"new-bad"},{"name":"old-ok","isArchived":true},{"name":"old-bad","isArchived":true}]'

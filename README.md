@@ -89,6 +89,9 @@ it happen.
 `--dry-run` and `--yes` both bypass the prompt; `--dry-run` additionally
 guarantees nothing is written, `--yes` still writes.
 
+The plan and its results go to stdout. Prompts, notices, errors and the
+`--verbose` commands go to stderr, so a pipe only carries results.
+
 ## Configuration
 
 Flags win over environment variables (`FORGEJO_MIRROR_SYNC_GITHUB_OWNER`,
