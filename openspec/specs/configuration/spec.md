@@ -75,7 +75,8 @@ the bad value.
 
 The system SHALL reject a config file holding a key that isn't a setting,
 or a setting holding a list or nested block, naming the key, before doing any
-work.
+work. It SHALL likewise reject content in a second YAML document, and two keys
+that differ only in case.
 
 #### Scenario: A flag's spelling used as a key
 
@@ -87,6 +88,18 @@ work.
 
 - **WHEN** the config file holds `dry_run: true` indented under `yes:`
 - **THEN** the system reports an error naming `yes` and does not attempt to
+  list or mutate any repo
+
+#### Scenario: Content after a document separator
+
+- **WHEN** the config file holds content in a second YAML document
+- **THEN** the system reports an error and does not attempt to list or mutate
+  any repo
+
+#### Scenario: A setting written twice in different cases
+
+- **WHEN** the config file holds `dry_run: true` and `Dry_Run: false`
+- **THEN** the system reports an error naming `dry_run` and does not attempt to
   list or mutate any repo
 
 ### Requirement: `init` writes a starter config file
