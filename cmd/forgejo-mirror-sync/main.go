@@ -20,6 +20,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 
 	"github.com/adrg/xdg"
 	"github.com/alrayyes/forgejo-mirror-sync/internal/config"
@@ -174,9 +176,22 @@ func LoadOptions(v *viper.Viper) (Options, error) {
 	opts := Options{
 		GitHubOwner:  v.GetString("github_owner"),
 		ForgejoOwner: v.GetString("forgejo_owner"),
-		DryRun:       v.GetBool("dry_run"),
-		Yes:          v.GetBool("yes"),
-		Verbose:      v.GetBool("verbose"),
+	}
+
+	// A slice, so two mistyped booleans report the same one every run.
+	for _, setting := range []struct {
+		key    string
+		target *bool
+	}{
+		{"dry_run", &opts.DryRun},
+		{"yes", &opts.Yes},
+		{"verbose", &opts.Verbose},
+	} {
+		value, err := boolSetting(v, setting.key)
+		if err != nil {
+			return Options{}, err
+		}
+		*setting.target = value
 	}
 
 	cfg := config.Config{GitHubOwner: opts.GitHubOwner, ForgejoOwner: opts.ForgejoOwner}
@@ -185,6 +200,29 @@ func LoadOptions(v *viper.Viper) (Options, error) {
 	}
 
 	return opts, nil
+}
+
+var errNotABoolean = errors.New("not a boolean, use true or false")
+
+// boolSetting reads key strictly. viper's GetBool turns anything it can't
+// parse into false, so a mistyped dry run would write.
+func boolSetting(v *viper.Viper, key string) (bool, error) {
+	raw := v.Get(key)
+	if raw == nil {
+		return false, nil
+	}
+
+	value, err := strconv.ParseBool(fmt.Sprint(raw))
+	if err != nil {
+		name := key
+		if env := envPrefix + "_" + strings.ToUpper(key); os.Getenv(env) == fmt.Sprint(raw) {
+			name = env
+		}
+
+		return false, fmt.Errorf("invalid configuration: %s=%q: %w", name, fmt.Sprint(raw), errNotABoolean)
+	}
+
+	return value, nil
 }
 
 func newInitCmd() *cobra.Command {
