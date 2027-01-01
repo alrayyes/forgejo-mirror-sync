@@ -6,6 +6,7 @@ package runner
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -47,7 +48,8 @@ func (Exec) Capture(ctx context.Context, name string, args ...string) ([]byte, [
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
-	if err := cmd.Run(); err != nil {
+	// ErrWaitDelay means the command succeeded and only its pipes lingered.
+	if err := cmd.Run(); err != nil && !errors.Is(err, exec.ErrWaitDelay) {
 		message := strings.TrimSpace(stderr.String())
 		line, _, _ := strings.Cut(message, "\n")
 		// `tea api -i` prints the response headers first, so its error is last.

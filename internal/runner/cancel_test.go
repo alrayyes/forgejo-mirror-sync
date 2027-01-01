@@ -22,3 +22,12 @@ func TestExec_CancelDoesNotWaitForAGrandchild(t *testing.T) {
 	require.Error(t, err)
 	require.Less(t, time.Since(start), 10*time.Second)
 }
+
+func TestExec_SuccessWithALingeringChildIsNotAFailure(t *testing.T) {
+	t.Parallel()
+
+	out, err := runner.Exec{}.Run(context.Background(), "sh", "-c", "echo ok; sleep 4 &")
+
+	require.NoError(t, err)
+	require.Equal(t, "ok\n", string(out))
+}
