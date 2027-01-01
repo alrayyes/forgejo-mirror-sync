@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.18](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.17...v0.4.18) (2027-01-01)
+
+
+### Bug Fixes
+
+* read the config from ~/.config on macOS ([0fd8f4b](https://github.com/alrayyes/forgejo-mirror-sync/commit/0fd8f4bec7afb413c5c68358ee9489793f6f4ca0))
+
 ## [0.4.17](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.16...v0.4.17) (2027-01-01)
 
 
