@@ -57,3 +57,17 @@ func TestLoadOptions_AcceptsEveryBooleanSpelling(t *testing.T) {
 		assert.True(t, opts.DryRun, value)
 	}
 }
+
+func TestLoadOptions_KeepsAFalseBooleanFalse(t *testing.T) {
+	t.Parallel()
+
+	for _, value := range []any{false, "false", "f", "0", 0} {
+		v := validViper()
+		v.Set("yes", value)
+
+		opts, err := main.LoadOptions(v)
+
+		require.NoError(t, err, value)
+		assert.False(t, opts.Yes, value)
+	}
+}

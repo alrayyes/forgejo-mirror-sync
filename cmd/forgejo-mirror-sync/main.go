@@ -178,16 +178,20 @@ func LoadOptions(v *viper.Viper) (Options, error) {
 		ForgejoOwner: v.GetString("forgejo_owner"),
 	}
 
-	for key, target := range map[string]*bool{
-		"dry_run": &opts.DryRun,
-		"yes":     &opts.Yes,
-		"verbose": &opts.Verbose,
+	// A slice, so two mistyped booleans report the same one every run.
+	for _, setting := range []struct {
+		key    string
+		target *bool
+	}{
+		{"dry_run", &opts.DryRun},
+		{"yes", &opts.Yes},
+		{"verbose", &opts.Verbose},
 	} {
-		value, err := boolSetting(v, key)
+		value, err := boolSetting(v, setting.key)
 		if err != nil {
 			return Options{}, err
 		}
-		*target = value
+		*setting.target = value
 	}
 
 	cfg := config.Config{GitHubOwner: opts.GitHubOwner, ForgejoOwner: opts.ForgejoOwner}
