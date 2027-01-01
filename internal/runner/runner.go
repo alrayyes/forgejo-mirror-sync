@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
+	"time"
 )
 
 // Runner runs a command and returns its standard output. Real code uses
@@ -18,6 +19,10 @@ import (
 type Runner interface {
 	Run(ctx context.Context, name string, args ...string) ([]byte, error)
 }
+
+// waitDelay bounds the wait for a killed command's output pipes, which a
+// grandchild can hold open.
+const waitDelay = 2 * time.Second
 
 // Exec runs a real command on the host.
 type Exec struct{}
@@ -37,6 +42,7 @@ func (Exec) Capture(ctx context.Context, name string, args ...string) ([]byte, [
 	// repo (always "gh" or "tea" with fixed subcommands), never from
 	// external input.
 	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.WaitDelay = waitDelay
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
