@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.11](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.10...v0.4.11) (2027-01-01)
+
+
+### Bug Fixes
+
+* **ci:** arm the Dependabot merge with RELEASE_TOKEN ([#128](https://github.com/alrayyes/forgejo-mirror-sync/issues/128)) ([687edd0](https://github.com/alrayyes/forgejo-mirror-sync/commit/687edd0844cc5b0818088a909393ab698183edfc)), refs [#126](https://github.com/alrayyes/forgejo-mirror-sync/issues/126)
+
 ## [0.4.10](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.9...v0.4.10) (2027-01-01)
 
 
