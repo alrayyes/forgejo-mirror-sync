@@ -38,7 +38,7 @@ machine it runs on; it never handles a credential itself.
 ## Requirements
 
 - **The Go version in `go.mod`, or newer**, to `go install` it. The Docker
-  image needs only Docker.
+  image needs Docker and the two logins below instead.
 - **[`gh`](https://cli.github.com)**, already authenticated as the account
   that owns the GitHub repos.
 - **[`tea`](https://forgejo.org/docs/next/user/tea/)**, already
@@ -124,14 +124,20 @@ The image bundles its own `gh` and `tea` — mount your existing credentials
 in to use it for real:
 
 ```sh
-docker run --rm \
+docker run --rm -it \
+  --user "$(id -u):$(id -g)" \
   --read-only --tmpfs /tmp --tmpfs /home/mirror-sync/.local \
+  --tmpfs /home/mirror-sync/.config \
   --cap-drop=ALL --security-opt=no-new-privileges \
   --memory=256m --cpus=1 \
   -v "$HOME/.config/gh:/home/mirror-sync/.config/gh:ro" \
   -v "$HOME/.config/tea:/home/mirror-sync/.config/tea:ro" \
   ghcr.io/alrayyes/forgejo-mirror-sync:latest
 ```
+
+`--user` lets the container read your own `gh` and `tea` files, and `-it` gives
+it a terminal to ask for confirmation on. A config file written inside the
+container is gone when it exits.
 
 **`linux/amd64` only for now** — the image bakes in a pinned `gh`/`tea`
 binary pair for that one architecture; `arm64` is a real gap, not an
