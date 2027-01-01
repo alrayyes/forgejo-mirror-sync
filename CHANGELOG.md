@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.13](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.12...v0.4.13) (2027-01-01)
+
+
+### Bug Fixes
+
+* refuse config file parts viper drops ([18937ab](https://github.com/alrayyes/forgejo-mirror-sync/commit/18937abb1b1b834e5fdf1a9892e2cd720981fbab))
+
 ## [0.4.12](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.11...v0.4.12) (2027-01-01)
 
 
