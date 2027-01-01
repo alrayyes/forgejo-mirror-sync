@@ -205,8 +205,8 @@ jobs:
   # anything but documentation, so a path nobody listed runs the jobs. A skipped job reports
   # success, so branch protection can still require it; a `paths:` filter on the workflow
   # would leave it pending forever. A push to main always audits.
-  # That cuts both ways: the audits also run, and fail, when this job doesn't succeed, or the
-  # skip would let a broken run merge.
+  # That cuts both ways: every job that waits on this one also runs, and fails, when this job
+  # doesn't succeed, or the skip would let a broken run merge.
   changes:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -230,9 +230,11 @@ jobs:
           if [ "${EVENT}" = pull_request ]; then
             # Captured first, so a git failure (missing base) stops the step under bash -e
             # instead of reading as "nothing changed" and skipping the gates.
-            files=$(git diff --name-only "${BASE}...HEAD")
+            # --no-renames, so a file moved into a documentation path still lists where it was.
+            files=$(git diff --no-renames --name-only "${BASE}...HEAD")
             printf '%s\n' "${files}" |
-              grep -Evq '(\.md$|^docs/|^openspec/|^styles/|^LICENSE$|^\.vale\.ini$|^\.ltex\.json$)' || code=false
+              grep -Evq '(\.md$|^docs/|^openspec/|^styles/|^LICENSE$|^\.vale\.ini$|^\.ltex\.json$)' ||
+              printf '%s\n' "${files}" | grep -q '\.go$' || code=false
             printf '%s\n' "${files}" | grep -Eq '(\.go$|^go\.(mod|sum)$|^\.github/workflows/ci\.yml$)' || go=false
             printf '%s\n' "${files}" | grep -Eq '^(package\.json|bun\.lock|\.github/workflows/ci\.yml)$' || bun=false
           fi

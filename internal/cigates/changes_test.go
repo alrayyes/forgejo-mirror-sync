@@ -50,21 +50,24 @@ func TestDocsOnlyChangesSkipTheCodeJobs(t *testing.T) {
 	require.NotEmpty(t, script)
 
 	for name, tc := range map[string]struct {
-		files, code string
+		files, moved, code string
 	}{
-		"docs only":      {"README.md docs/guide.md openspec/changes/x/.openspec.yaml LICENSE", "false"},
-		"Go":             {"internal/plan/plan.go", "true"},
-		"Go among docs":  {"README.md cmd/x/main.go", "true"},
-		"a workflow":     {".github/workflows/ci.yml", "true"},
-		"a script":       {"scripts/bump-go.sh", "true"},
-		"an unknown one": {"something.new", "true"},
+		"docs only":      {files: "README.md docs/guide.md openspec/changes/x/.openspec.yaml LICENSE", code: "false"},
+		"Go":             {files: "internal/plan/plan.go", code: "true"},
+		"Go under docs":  {files: "docs/example.go", code: "true"},
+		"Go among docs":  {files: "README.md cmd/x/main.go", code: "true"},
+		"a workflow":     {files: ".github/workflows/ci.yml", code: "true"},
+		"a script":       {files: "scripts/bump-go.sh", code: "true"},
+		"an unknown one": {files: "something.new", code: "true"},
+		// Detected as a rename, only the new path would be listed.
+		"code moved into docs": {moved: "scripts/build.sh docs/build.sh", code: "true"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
 			cmd := exec.CommandContext(t.Context(), "sh", "-ec", pullRequestOf)
 			cmd.Dir = t.TempDir()
-			cmd.Env = append(withoutGitEnv(), "FILES="+tc.files, "SCRIPT="+script)
+			cmd.Env = append(withoutGitEnv(), "FILES="+tc.files, "MOVED="+tc.moved, "SCRIPT="+script)
 			out, err := cmd.CombinedOutput()
 			require.NoError(t, err, string(out))
 			assert.Contains(t, string(out), "code="+tc.code+"\n")
@@ -72,19 +75,29 @@ func TestDocsOnlyChangesSkipTheCodeJobs(t *testing.T) {
 	}
 }
 
-// Commits $FILES on a base commit in an empty directory, then runs $SCRIPT as a pull request would.
+// Adds $FILES, or moves $MOVED ("from to"), on a base commit in an empty directory, then runs
+// $SCRIPT as a pull request would.
 const pullRequestOf = `
 git init -q
 git config user.name t
 git config user.email t@example.invalid
 git config commit.gpgsign false
 git config core.hooksPath /dev/null
+if [ -n "$MOVED" ]; then
+  mkdir -p "$(dirname "${MOVED% *}")"
+  echo x > "${MOVED% *}"
+  git add -A
+fi
 git commit -q --allow-empty -m base
 base=$(git rev-parse HEAD)
 for f in $FILES; do
   mkdir -p "$(dirname "$f")"
   echo x > "$f"
 done
+if [ -n "$MOVED" ]; then
+  mkdir -p "$(dirname "${MOVED#* }")"
+  git mv "${MOVED% *}" "${MOVED#* }"
+fi
 git add -A
 git commit -q -m change
 EVENT=pull_request BASE=$base GITHUB_OUTPUT=/dev/stdout sh -ec "$SCRIPT"
