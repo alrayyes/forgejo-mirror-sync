@@ -82,6 +82,26 @@ updates:
         patterns: ["*"]
         update-types: [major]
 
+  # The shipped image's base. fix: because it changes what ships, so a bump
+  # cuts a release.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    commit-message:
+      prefix: fix
+      include: scope
+    groups:
+      base-image:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      base-image-major:
+        patterns: ["*"]
+        update-types: [major]
+
   # The stub Dockerfile that pins Vale for scripts/vale.sh. ci: because it
   # changes the pipeline, not what ships.
   - package-ecosystem: docker
