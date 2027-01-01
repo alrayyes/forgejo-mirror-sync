@@ -14,7 +14,8 @@
   `scripts/docker-build-check.sh` and hadolint both need, for the shipped
   image itself (see the README's Docker section).
 - **[bun](https://bun.sh)** for the tooling that isn't Go — commitlint,
-  Biome, markdownlint, and the [lefthook](https://lefthook.dev) that runs
+  Biome, markdownlint, `sort-package-json`, and the
+  [lefthook](https://lefthook.dev) that runs
   the git hooks. There's a `package.json`, but nothing here is JavaScript;
   it exists only so those tools resolve and stay pinned.
 - **[Vale](https://vale.sh)** needs nothing installed: `scripts/vale.sh` runs
