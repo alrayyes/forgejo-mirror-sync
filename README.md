@@ -115,10 +115,12 @@ forgejo-mirror-sync init
 
 writes a starter config file, populated with today's defaults, to
 `$XDG_CONFIG_HOME/forgejo-mirror-sync/config.yaml` (`~/.config/` if
-`XDG_CONFIG_HOME` isn't set). The first time you run the tool with no
-config file and no relevant environment variable set, it offers to run
-`init` for you; say no (or run non-interactively with no `--yes`) and it
-just continues on the built-in defaults for that one run.
+`XDG_CONFIG_HOME` isn't set), on macOS too. A config already under
+`~/Library/Application Support/` is still read on macOS when there's none in
+`~/.config/`; with both, only the `~/.config/` one is used. The first time you
+run the tool with no config file and no relevant environment variable set, it
+offers to run `init` for you; say no (or run non-interactively with no `--yes`)
+and it just continues on the built-in defaults for that one run.
 
 ## Docker
 

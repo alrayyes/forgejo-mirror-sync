@@ -22,6 +22,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -205,7 +206,8 @@ func readConfigFile(v *viper.Viper) (path string, exists bool, err error) {
 // one would go. It stats the candidates itself because xdg.SearchConfigFile
 // reports one it can't reach as absent, which drops a `dry_run: true`.
 func findConfigFile() (path string, exists bool, err error) {
-	for _, dir := range append([]string{xdg.ConfigHome}, xdg.ConfigDirs...) {
+	dirs := searchDirs()
+	for _, dir := range dirs {
 		candidate := filepath.Join(dir, configRelPath)
 
 		switch _, err := os.Stat(candidate); {
@@ -217,7 +219,31 @@ func findConfigFile() (path string, exists bool, err error) {
 		}
 	}
 
-	return filepath.Join(xdg.ConfigHome, configRelPath), false, nil
+	return filepath.Join(dirs[0], configRelPath), false, nil
+}
+
+// searchDirs is configDirs for the machine this is running on.
+func searchDirs() []string {
+	return configDirs(runtime.GOOS, xdg.Home, xdg.ConfigHome, xdg.ConfigDirs)
+}
+
+// configDirs lists the directories searched for a config file, first match
+// wins. The first is also where a new one is written. On macOS xdg's default
+// is ~/Library/Application Support, so ~/.config goes ahead of it; the old
+// place stays searched so a config already there isn't silently dropped.
+func configDirs(goos, home, xdgHome string, system []string) []string {
+	dirs := []string{xdgHome}
+	if goos == "darwin" && xdgHome == filepath.Join(home, "Library", "Application Support") {
+		dirs = []string{filepath.Join(home, ".config"), xdgHome}
+	}
+
+	return append(dirs, system...)
+}
+
+// shadowsUserConfig reports whether writing path would hide found, the user's
+// own config under xdg's directory.
+func shadowsUserConfig(path, found, xdgHome string) bool {
+	return found != path && found == filepath.Join(xdgHome, configRelPath)
 }
 
 // dangling reports whether path is missing because a symlink on the way to it
@@ -305,9 +331,15 @@ func newInitCmd() *cobra.Command {
 		Use:   "init",
 		Short: "Write a starter config file",
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			path, err := xdg.ConfigFile(configRelPath)
+			// The user's config in the old macOS place would be shadowed by a fresh one.
+			found, exists, err := findConfigFile()
 			if err != nil {
-				return fmt.Errorf("resolving config path: %w", err)
+				return err
+			}
+
+			path := filepath.Join(searchDirs()[0], configRelPath)
+			if exists && shadowsUserConfig(path, found, xdg.ConfigHome) {
+				return fmt.Errorf("writing config: %w: %s", config.ErrConfigExists, found)
 			}
 
 			if err := config.WriteDefaultFile(path); err != nil {
