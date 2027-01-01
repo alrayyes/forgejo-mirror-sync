@@ -1,47 +1,30 @@
-package main_test
+package main
 
 import (
-	"strings"
+	"os"
+	"path/filepath"
 	"testing"
 
-	main "github.com/alrayyes/forgejo-mirror-sync/cmd/forgejo-mirror-sync"
+	"github.com/adrg/xdg"
+	"github.com/alrayyes/forgejo-mirror-sync/internal/config"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestLoadOptions_RejectsAnUnknownKey(t *testing.T) {
-	t.Parallel()
+// Not t.Parallel(): XDG_CONFIG_HOME and xdg's own state are process-wide.
+func TestReadConfigFile_StopsOnAnUnknownKey(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", home)
+	xdg.Reload()
+	t.Cleanup(xdg.Reload)
 
-	for name, tc := range map[string]struct{ file, key string }{
-		"the flag's spelling": {"dry-run: true\n", "dry-run"},
-		"a typo":              {"github_ower: someone\n", "github_ower"},
-		"no value":            {"dry-run:\n", "dry-run"},
-		"a nested one":        {"github:\n  owner: someone\n", "github.owner"},
-		"the first by name":   {"zzz: 1\naaa: 1\n", "aaa"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+	path := filepath.Join(home, configRelPath)
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o750))
+	require.NoError(t, os.WriteFile(path, []byte("dry-run: true\n"), 0o600))
 
-			v := viper.New()
-			v.SetConfigType("yaml")
-			require.NoError(t, v.ReadConfig(strings.NewReader(tc.file)))
+	_, _, err := readConfigFile(viper.New())
 
-			_, err := main.LoadOptions(v)
-			require.ErrorIs(t, err, main.ErrUnknownKey)
-			assert.Contains(t, err.Error(), `"`+tc.key+`"`)
-		})
-	}
-}
-
-func TestLoadOptions_AcceptsEveryKnownKey(t *testing.T) {
-	t.Parallel()
-
-	v := viper.New()
-	v.SetConfigType("yaml")
-	require.NoError(t, v.ReadConfig(strings.NewReader(
-		"GitHub_Owner: a\nforgejo_owner: b\ndry_run: true\nyes: true\nverbose: true\n")))
-
-	_, err := main.LoadOptions(v)
-	require.NoError(t, err)
+	require.ErrorIs(t, err, config.ErrUnknownKey)
+	assert.Contains(t, err.Error(), path)
 }
