@@ -11,6 +11,9 @@
 # the Docker build can't take a file list, so they run in pre-push and CI.
 pre-commit:
   jobs:
+    - name: gitleaks
+      run: ./scripts/gitleaks.sh staged
+
     # The Go jobs run through the pinned golang/golangci-lint images
     # (scripts/go-docker.sh, scripts/golangci-lint-docker.sh) rather than
     # the host binary — a host `go`/`golangci-lint` pair can drift
@@ -110,8 +113,16 @@ pre-push:
     - name: gomod-tidy
       run: ./scripts/go-docker.sh go mod tidy -diff
 
+    - name: gitleaks
+      run: ./scripts/gitleaks.sh outgoing
+
     - name: test-secret-scan
       run: ./scripts/test-secret-scan.sh
+
+    - name: test-gitleaks-hooks
+      run: >-
+        ./scripts/test-gitleaks-hooks.sh &&
+        shellcheck scripts/gitleaks.sh scripts/test-gitleaks-hooks.sh
 
     - name: test-coverage-report
       run: ./scripts/test-coverage-report.sh && shellcheck scripts/test-coverage-report.sh
