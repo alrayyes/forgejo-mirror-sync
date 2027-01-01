@@ -152,6 +152,12 @@ lowercase, no trailing full stop. commitlint enforces the shape at
 commit-msg and again in CI; the length and case rules are tighter than what
 it checks, so hold to them anyway.
 
+`feat:`, `fix:` and `perf:` cut a release, so each has to change something that
+ships: non-test code under `cmd/` or `internal/`, `go.mod`, `go.sum`, the
+`Dockerfile` or `.goreleaser.yml`. `scripts/check-release-type.sh` refuses the
+rest at commit-msg, in CI, and on the pull request title. For anything else use
+`docs:`, `test:`, `ci:`, `build:` or `chore:`.
+
 ## Branching, review, and release
 
 Every change goes through a pull request — nothing is pushed straight to
