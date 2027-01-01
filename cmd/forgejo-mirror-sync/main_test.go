@@ -96,7 +96,7 @@ func TestRun_DryRunMakesNoWrites(t *testing.T) {
 	r := newScriptedRunner()
 	var out bytes.Buffer
 
-	err := main.Run(context.Background(), &out, strings.NewReader(""), r, main.Options{
+	err := main.Run(context.Background(), &out, &out, strings.NewReader(""), r, main.Options{
 		GitHubOwner: "alrayyes", ForgejoOwner: "alrayyes", DryRun: true,
 	})
 
@@ -111,7 +111,7 @@ func TestRun_YesSkipsPromptAndWrites(t *testing.T) {
 	r := newScriptedRunner()
 	var out bytes.Buffer
 
-	err := main.Run(context.Background(), &out, strings.NewReader(""), r, main.Options{
+	err := main.Run(context.Background(), &out, &out, strings.NewReader(""), r, main.Options{
 		GitHubOwner: "alrayyes", ForgejoOwner: "alrayyes", Yes: true,
 	})
 
@@ -127,7 +127,7 @@ func TestRun_NonInteractiveWithNoYesFailsClosed(t *testing.T) {
 
 	// No stdin to prompt on and no --yes: this must fail loudly rather
 	// than block forever on a read nothing will ever send.
-	err := main.Run(context.Background(), &out, strings.NewReader(""), r, main.Options{
+	err := main.Run(context.Background(), &out, &out, strings.NewReader(""), r, main.Options{
 		GitHubOwner: "alrayyes", ForgejoOwner: "alrayyes", Interactive: false,
 	})
 
@@ -141,7 +141,7 @@ func TestRun_DecliningPromptMakesNoWrites(t *testing.T) {
 	r := newScriptedRunner()
 	var out bytes.Buffer
 
-	err := main.Run(context.Background(), &out, strings.NewReader("n\n"), r, main.Options{
+	err := main.Run(context.Background(), &out, &out, strings.NewReader("n\n"), r, main.Options{
 		GitHubOwner: "alrayyes", ForgejoOwner: "alrayyes", Interactive: true,
 	})
 
@@ -156,7 +156,7 @@ func TestRun_AcceptingPromptWrites(t *testing.T) {
 	r := newScriptedRunner()
 	var out bytes.Buffer
 
-	err := main.Run(context.Background(), &out, strings.NewReader("y\n"), r, main.Options{
+	err := main.Run(context.Background(), &out, &out, strings.NewReader("y\n"), r, main.Options{
 		GitHubOwner: "alrayyes", ForgejoOwner: "alrayyes", Interactive: true,
 	})
 
@@ -175,7 +175,7 @@ func TestRun_VerboseLogsSkipReasons(t *testing.T) {
 	}
 	var out bytes.Buffer
 
-	err := main.Run(context.Background(), &out, strings.NewReader(""), r, main.Options{
+	err := main.Run(context.Background(), &out, &out, strings.NewReader(""), r, main.Options{
 		GitHubOwner: "alrayyes", ForgejoOwner: "alrayyes", DryRun: true, Verbose: true,
 	})
 
@@ -196,7 +196,7 @@ func TestRun_ReportsFailedActionsWithoutStoppingTheRest(t *testing.T) {
 	}
 	var out bytes.Buffer
 
-	err := main.Run(context.Background(), &out, strings.NewReader(""), r, main.Options{
+	err := main.Run(context.Background(), &out, &out, strings.NewReader(""), r, main.Options{
 		GitHubOwner: "alrayyes", ForgejoOwner: "alrayyes", Yes: true, Verbose: true,
 	})
 
@@ -215,7 +215,7 @@ func TestRun_NothingToDoSkipsPrompt(t *testing.T) {
 
 	// No stdin available to read from — if this tried to prompt, it would
 	// block or error rather than return cleanly.
-	err := main.Run(context.Background(), &out, strings.NewReader(""), r, main.Options{
+	err := main.Run(context.Background(), &out, &out, strings.NewReader(""), r, main.Options{
 		GitHubOwner: "alrayyes", ForgejoOwner: "alrayyes",
 	})
 
