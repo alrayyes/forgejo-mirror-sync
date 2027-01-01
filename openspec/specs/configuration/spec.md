@@ -148,7 +148,7 @@ make this offer again.
 
 - **WHEN** no config file exists, no relevant environment variable is
   set, and the run is not interactive (no terminal, `--yes` not given)
-- **THEN** the system does not prompt, notes on its output that `init`
+- **THEN** the system does not prompt, notes on stderr that `init`
   is available, and continues the run on built-in defaults
 
 #### Scenario: --yes on a first run
