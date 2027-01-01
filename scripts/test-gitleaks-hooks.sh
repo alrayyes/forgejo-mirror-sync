@@ -62,13 +62,41 @@ echo "(delete) $zero refs/x $leaky" | "$repo/scripts/gitleaks.sh" outgoing >/dev
 	fail "outgoing: deleting a branch is refused"
 echo "ok: a secret in a pushed branch or tag that isn't checked out fails"
 
-for hook in 'pre-commit:staged' 'pre-push:outgoing'; do
+# Through lefthook, which skips a pre-push job when no file that still exists is
+# being pushed (#175).
+lefthook="$root/node_modules/.bin/lefthook"
+[ -x "$lefthook" ] || lefthook=$(command -v lefthook) || fail "no lefthook: run bun install"
+cp "$root/lefthook.yml" "$repo/"
+git -C "$repo" checkout -q main
+git -C "$repo" reset -q --hard refs/remotes/origin/main
+git -C "$repo" remote add origin "$repo"
+git -C "$repo" config branch.main.remote origin
+git -C "$repo" config branch.main.merge refs/heads/main
+push() {
+	line="refs/heads/main $(git -C "$repo" rev-parse HEAD) refs/heads/main $(git -C "$repo" rev-parse origin/main)"
+	(cd "$repo" && echo "$line" | LEFTHOOK=1 "$lefthook" run pre-push --job gitleaks --no-auto-install 2>&1)
+}
+printf 'token = "ghp_%s"\n' "$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 36)" >"$repo/leak"
+git -C "$repo" add leak
+git -C "$repo" commit -q -m leak
+git -C "$repo" rm -q leak
+git -C "$repo" commit -q -m 'delete it again'
+if out=$(push); then fail "lefthook: a secret deleted by a later commit passes: $out"; fi
+case $out in *'leaks found: '*) ;; *) fail "lefthook: refused, but not by the scan: $out" ;; esac
+git -C "$repo" reset -q --hard refs/remotes/origin/main
+git -C "$repo" rm -q .gitleaks.toml
+git -C "$repo" commit -q -m 'only a deletion'
+out=$(push) || fail "lefthook: a clean deletion is refused: $out"
+case $out in *'no matching push files'*) fail "lefthook: a push that only deletes skips the scan" ;; esac
+echo "ok: lefthook runs the scan on a push that only deletes"
+
+for hook in 'pre-commit:staged' 'pre-push:outgoing {files}'; do
 	sed -n "/^${hook%:*}:/,/^[a-z]/p" "$root/lefthook.yml" |
 		grep -q "run: ./scripts/gitleaks.sh ${hook#*:}\$" ||
 		fail "lefthook.yml: ${hook%:*} doesn't run the scan"
 done
 grep -q './scripts/fail-on-git-error.sh ./scripts/gitleaks.sh git ' "$root/.github/workflows/gitleaks.yml" ||
 	fail "gitleaks.yml: CI doesn't run the scan from the same image"
-sed -n '/^pre-push:/,$p' "$root/lefthook.yml" | grep -A1 'gitleaks.sh outgoing$' | grep -q 'use_stdin: true' ||
+sed -n '/^pre-push:/,$p' "$root/lefthook.yml" | grep -A1 'gitleaks.sh outgoing {files}$' | grep -q 'use_stdin: true' ||
 	fail "lefthook.yml: pre-push doesn't hand the scan what's being pushed"
 echo "ok: both hooks and CI run scripts/gitleaks.sh"

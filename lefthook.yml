@@ -127,8 +127,12 @@ pre-push:
     - name: gomod-tidy
       run: ./scripts/go-docker.sh go mod tidy -diff
 
+    # lefthook skips a pre-push job when no file that still exists is being
+    # pushed, and a secret can leave in a commit whose file a later one deletes.
+    # A `files` list that's never empty stops that; the script ignores it (#175).
     - name: gitleaks
-      run: ./scripts/gitleaks.sh outgoing
+      files: echo lefthook.yml
+      run: ./scripts/gitleaks.sh outgoing {files}
       use_stdin: true
 
     - name: test-secret-scan
