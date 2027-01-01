@@ -328,8 +328,11 @@ jobs:
           reports: site/reports/coverage/coverage.xml
           targetdir: site/reports/coverage
           reporttypes: Html_Light
+      - name: link the coverage page back to the reports
+        run: sed -i 's|<body>|<body><p><a href="../">All reports</a></p>|' site/reports/coverage/index.html
       - name: check the coverage page
         run: |
+          grep -q 'href="../">All reports' site/reports/coverage/index.html
           grep -q 'viewport' site/reports/coverage/index.html
           grep -qi 'line coverage' site/reports/coverage/index.html
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
