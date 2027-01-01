@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"strconv"
 	"strings"
 )
@@ -34,8 +35,9 @@ type Client struct {
 }
 
 var (
-	errRejected = errors.New("forgejo rejected the request")
-	errNoStatus = errors.New("tea reported no HTTP status")
+	errRejected   = errors.New("forgejo rejected the request")
+	errNoStatus   = errors.New("tea reported no HTTP status")
+	errNotApplied = errors.New("forgejo answered without making the change")
 )
 
 type teaRepo struct {
@@ -50,7 +52,7 @@ func (c Client) Repos(ctx context.Context, owner string) ([]Repo, error) {
 	var all []Repo
 	for page := 1; ; page++ {
 		path := fmt.Sprintf("/users/%s/repos?limit=%d&page=%d", owner, pageSize, page)
-		out, err := c.api(ctx, path)
+		out, err := c.api(ctx, http.StatusOK, path)
 		if err != nil {
 			return nil, fmt.Errorf("listing Forgejo repos for %s: %w", owner, err)
 		}
@@ -87,7 +89,7 @@ func (c Client) CreateMirror(ctx context.Context, owner, name, cloneURL string) 
 		return fmt.Errorf("encoding migrate request for %s: %w", name, err)
 	}
 
-	if _, err := c.api(ctx, "-X", "POST", "/repos/migrate", "-d", string(body)); err != nil {
+	if _, err := c.api(ctx, http.StatusCreated, "-X", "POST", "/repos/migrate", "-d", string(body)); err != nil {
 		return fmt.Errorf("creating mirror for %s: %w", name, err)
 	}
 
@@ -102,17 +104,25 @@ func (c Client) SetArchived(ctx context.Context, owner, name string, archived bo
 	}
 
 	path := fmt.Sprintf("/repos/%s/%s", owner, name)
-	if _, err := c.api(ctx, "-X", "PATCH", path, "-d", string(body)); err != nil {
+	out, err := c.api(ctx, http.StatusOK, "-X", "PATCH", path, "-d", string(body))
+	if err != nil {
 		return fmt.Errorf("setting archived=%v for %s: %w", archived, name, err)
+	}
+
+	// tea follows a 301 or 302 with a GET, which answers 200 having written
+	// nothing, so the reply has to show the change.
+	var repo teaRepo
+	if err := json.Unmarshal(out, &repo); err != nil || repo.Archived != archived {
+		return fmt.Errorf("setting archived=%v for %s: %w", archived, name, errNotApplied)
 	}
 
 	return nil
 }
 
-// api runs `tea api` and fails on any non-2xx answer. tea exits 0 whatever
+// api runs `tea api` and fails on any answer but want. tea exits 0 whatever
 // Forgejo says, so the status it prints with -i is the only sign of a refusal.
 // No status at all is a failure too, rather than a guess that it worked.
-func (c Client) api(ctx context.Context, args ...string) ([]byte, error) {
+func (c Client) api(ctx context.Context, want int, args ...string) ([]byte, error) {
 	out, headers, err := c.Runner.Capture(ctx, "tea", append([]string{"api", "-i"}, args...)...)
 	if err != nil {
 		return nil, fmt.Errorf("running tea api: %w", err)
@@ -123,7 +133,7 @@ func (c Client) api(ctx context.Context, args ...string) ([]byte, error) {
 		return nil, errNoStatus
 	}
 
-	if status < 200 || status > 299 {
+	if status != want {
 		var reply struct {
 			Message string `json:"message"`
 		}

@@ -81,7 +81,7 @@ func TestRepos_StopsOnFirstEmptyPage(t *testing.T) {
 func TestCreateMirror_RunsExpectedTeaCommand(t *testing.T) {
 	t.Parallel()
 
-	fake := &fakeRunner{calls: []call{{output: []byte(`{}`)}}}
+	fake := &fakeRunner{calls: []call{{output: []byte(`{}`), status: "HTTP/2.0 201 Created"}}}
 	client := forgejo.Client{Runner: fake}
 
 	err := client.CreateMirror(context.Background(), "alrayyes", "widget", "https://github.com/alrayyes/widget.git")
@@ -103,7 +103,7 @@ func TestCreateMirror_RunsExpectedTeaCommand(t *testing.T) {
 func TestSetArchived_RunsExpectedTeaCommand(t *testing.T) {
 	t.Parallel()
 
-	fake := &fakeRunner{calls: []call{{output: []byte(`{}`)}}}
+	fake := &fakeRunner{calls: []call{{output: []byte(`{"archived": true}`)}}}
 	client := forgejo.Client{Runner: fake}
 
 	err := client.SetArchived(context.Background(), "alrayyes", "widget", true)
@@ -149,4 +149,15 @@ func TestCreateMirror_RejectionWithoutJSONKeepsOnlyTheStatus(t *testing.T) {
 
 	require.ErrorContains(t, err, "502")
 	assert.NotContains(t, err.Error(), "secret")
+}
+
+// A followed redirect turns the write into a GET, which answers 200.
+func TestWritesAnsweredByARedirectedReadAreErrors(t *testing.T) {
+	t.Parallel()
+
+	fake := &fakeRunner{calls: []call{{output: []byte(`{"archived": false}`)}, {output: []byte(`[]`)}}}
+	client := forgejo.Client{Runner: fake}
+
+	require.Error(t, client.SetArchived(context.Background(), "alrayyes", "widget", true))
+	require.Error(t, client.CreateMirror(context.Background(), "alrayyes", "widget", "https://example.com/w.git"))
 }

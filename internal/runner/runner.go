@@ -42,9 +42,14 @@ func (Exec) Capture(ctx context.Context, name string, args ...string) ([]byte, [
 	cmd.Stderr = &stderr
 
 	if err := cmd.Run(); err != nil {
-		firstLine, _, _ := strings.Cut(strings.TrimSpace(stderr.String()), "\n")
+		message := strings.TrimSpace(stderr.String())
+		line, _, _ := strings.Cut(message, "\n")
+		// `tea api -i` prints the response headers first, so its error is last.
+		if strings.HasPrefix(line, "HTTP/") {
+			line = message[strings.LastIndex(message, "\n")+1:]
+		}
 
-		return nil, nil, fmt.Errorf("%s: %w: %s", name, err, firstLine)
+		return nil, nil, fmt.Errorf("%s: %w: %s", name, err, line)
 	}
 
 	return stdout.Bytes(), stderr.Bytes(), nil

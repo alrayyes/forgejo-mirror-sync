@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -34,7 +35,15 @@ type scriptedRunner struct {
 func (s *scriptedRunner) Capture(ctx context.Context, name string, args ...string) ([]byte, []byte, error) {
 	out, err := s.Run(ctx, name, append(args[:1:1], args[2:]...)...)
 
-	return out, []byte("HTTP/2.0 200 OK\n"), err
+	status := "HTTP/2.0 200 OK\n"
+	switch {
+	case slices.Contains(args, "POST"):
+		status = "HTTP/2.0 201 Created\n"
+	case slices.Contains(args, "PATCH"):
+		out = []byte(args[len(args)-1]) // the repo echoes the flag sent
+	}
+
+	return out, []byte(status), err
 }
 
 func (s *scriptedRunner) Run(_ context.Context, name string, args ...string) ([]byte, error) {
