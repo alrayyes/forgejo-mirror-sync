@@ -27,7 +27,7 @@ var (
 
 // Options are the fully-resolved settings Run acts on — flags, env vars
 // and the config file already layered into one value. Interactive says
-// whether stdin is a real TTY — set from main, never from a flag — and
+// whether stdin is a real TTY — set by runRoot, never from a flag — and
 // gates every prompt: a piped or scripted invocation with no --yes must
 // fail closed rather than block forever on a read nothing will ever send.
 type Options struct {
