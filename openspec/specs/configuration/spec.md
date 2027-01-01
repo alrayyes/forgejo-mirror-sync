@@ -154,8 +154,8 @@ there.
 
 #### Scenario: A config file only in the old macOS place
 
-- **WHEN** `init` runs on macOS and the only config file of the user's is
-  under `~/Library/Application Support`
+- **WHEN** `init` runs on macOS without `XDG_CONFIG_HOME` and the only
+  config file of the user's is under `~/Library/Application Support`
 - **THEN** the system writes nothing and reports that file, which a new one
   would hide
 
