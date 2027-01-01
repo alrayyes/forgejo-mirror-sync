@@ -72,6 +72,10 @@ commit-msg:
     # package for it. Run `bun install` if this cannot find itself.
     - name: commitlint
       run: bunx commitlint --edit {1}
+    # A release is cut from the type alone, so feat:, fix: and perf: must
+    # touch logic code.
+    - name: release-type
+      run: head -n1 {1} | ./scripts/check-release-type.sh $(git diff --cached --name-only)
 
 # pre-push never writes. A hook rewriting files under a push leaves the pushed
 # commit and the working tree disagreeing about what was reviewed.
@@ -112,6 +116,9 @@ pre-push:
 
     - name: test-secret-scan
       run: ./scripts/test-secret-scan.sh
+
+    - name: test-release-type
+      run: ./scripts/test-check-release-type.sh && ./scripts/test-release-type-step.sh && shellcheck scripts/*release-type*
 
     - name: test-coverage-report
       run: ./scripts/test-coverage-report.sh && shellcheck scripts/test-coverage-report.sh
