@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.17](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.16...v0.4.17) (2027-01-01)
+
+
+### Bug Fixes
+
+* cancel the run on Ctrl-C and SIGTERM ([fcd24b8](https://github.com/alrayyes/forgejo-mirror-sync/commit/fcd24b86dfbede1385f06771f29a11bd9e08156c))
+
 ## [0.4.16](https://github.com/alrayyes/forgejo-mirror-sync/compare/v0.4.15...v0.4.16) (2027-01-01)
 
 
