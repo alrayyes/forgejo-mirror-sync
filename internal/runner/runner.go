@@ -25,7 +25,14 @@ type Exec struct{}
 // Run runs name with args and returns its stdout. On failure the error
 // includes stderr, trimmed to one line — enough to say what went wrong
 // without echoing a full API response body back to the terminal.
-func (Exec) Run(ctx context.Context, name string, args ...string) ([]byte, error) {
+func (e Exec) Run(ctx context.Context, name string, args ...string) ([]byte, error) {
+	stdout, _, err := e.Capture(ctx, name, args...)
+
+	return stdout, err
+}
+
+// Capture is Run for a command that reports on stderr even when it succeeds.
+func (Exec) Capture(ctx context.Context, name string, args ...string) ([]byte, []byte, error) {
 	//nolint:gosec // name/args always come from a call site inside this
 	// repo (always "gh" or "tea" with fixed subcommands), never from
 	// external input.
@@ -35,10 +42,15 @@ func (Exec) Run(ctx context.Context, name string, args ...string) ([]byte, error
 	cmd.Stderr = &stderr
 
 	if err := cmd.Run(); err != nil {
-		firstLine, _, _ := strings.Cut(strings.TrimSpace(stderr.String()), "\n")
+		message := strings.TrimSpace(stderr.String())
+		line, _, _ := strings.Cut(message, "\n")
+		// `tea api -i` prints the response headers first, so its error is last.
+		if strings.HasPrefix(line, "HTTP/") {
+			line = message[strings.LastIndex(message, "\n")+1:]
+		}
 
-		return nil, fmt.Errorf("%s: %w: %s", name, err, firstLine)
+		return nil, nil, fmt.Errorf("%s: %w: %s", name, err, line)
 	}
 
-	return stdout.Bytes(), nil
+	return stdout.Bytes(), stderr.Bytes(), nil
 }
