@@ -67,7 +67,7 @@ if [ "$status" -ne 3 ]; then
 	echo "fail-on-git-error.sh: the scan's own exit code was lost" >&2
 	exit 1
 fi
-if ! grep -Eq 'fail-on-git-error.sh (docker run|gitleaks git)' "$(dirname "$0")/../.github/workflows/gitleaks.yml"; then
+if ! grep -Eq 'fail-on-git-error.sh (docker run|gitleaks git|\./scripts/gitleaks\.sh git)' "$(dirname "$0")/../.github/workflows/gitleaks.yml"; then
 	echo ".github/workflows/gitleaks.yml: the scan doesn't run through fail-on-git-error.sh" >&2
 	exit 1
 fi
