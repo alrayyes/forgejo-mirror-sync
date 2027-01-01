@@ -36,7 +36,9 @@ jobs:
         with:
           go-version-file: go.mod
       - name: golangci-lint
-        run: ./scripts/golangci-lint-docker.sh golangci-lint run ./...
+        run: |
+          ./scripts/golangci-lint-docker.sh golangci-lint config verify
+          ./scripts/golangci-lint-docker.sh golangci-lint run ./...
       - name: gofmt
         # golangci-lint's formatter reports rather than rewrites here; this
         # is the check that a file was committed unformatted.
@@ -169,9 +171,6 @@ jobs:
           echo "::error::the changes job didn't succeed, so nothing says this job isn't needed"
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
       - run: ./scripts/docker-build-check.sh ci-check
 
   # No check-only flag on `go mod edit -fmt`, so this is the pre-commit
@@ -262,7 +261,7 @@ jobs:
       - uses: alrayyes/advisory-scan@c9f794de4354b870e159510f036779baf20f4a2f # v0.3.1
         with:
           mode: gate
-          command: go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
+          command: go tool govulncheck ./...
 
   # bun audit reads the lockfile, so neither side needs an install.
   bun-audit:

@@ -27,8 +27,8 @@
   runs it under docker, from the image pinned in `.github/ltex/Dockerfile`.
 
 - **[`govulncheck`](https://go.dev/doc/tutorial/govulncheck)** needs nothing
-  installed: CI runs it with
-  `go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...`. No pre-push hook
+  installed: it's a `go tool` pinned
+  in `go.mod`, run with `go tool govulncheck ./...`. No pre-push hook
   does: it would fail every push the day an advisory lands on `main`,
   whatever the push changed. Run it by hand when you want the full list.
 - **`shellcheck`, `goreleaser` and `hadolint`** need nothing installed:
@@ -82,7 +82,7 @@ go vet ./...
 ./scripts/golangci-lint-docker.sh golangci-lint run ./...
 ./scripts/golangci-lint-docker.sh golangci-lint fmt ./...   # the fixer; `run` stays the check
 ./scripts/go-docker.sh go mod tidy -diff   # broader than `go mod edit -fmt`: catches a stale require too
-go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
+./scripts/go-docker.sh go tool govulncheck ./...
 ./scripts/tool.sh goreleaser check
 ./scripts/docker-build-check.sh local-check   # proves the shipped image still builds
 ./scripts/tool.sh hadolint Dockerfile

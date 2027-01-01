@@ -31,8 +31,11 @@ for name in goreleaser golangci-lint; do
 done
 
 # Called bare, these are the host's.
-if grep -nE '^[[:space:]]*(run:[[:space:]]*)?([^#]*&&[[:space:]]*)?(go|shellcheck|goreleaser)[[:space:]]' lefthook.yml; then
+if grep -nE '^[[:space:]]*(run:[[:space:]]*)?([^#]*&&[[:space:]]*)?(go|shellcheck|goreleaser|hadolint|golangci-lint)[[:space:]]' lefthook.yml; then
 	fail "lefthook.yml runs a host tool"
+fi
+if grep -nE '^[[:space:]]*(-[[:space:]]+)?(run:[[:space:]]*)?([^#]*&&[[:space:]]*)?(shellcheck|goreleaser|hadolint|golangci-lint)[[:space:]]' .github/workflows/ci.yml; then
+	fail "ci.yml runs a host tool"
 fi
 if grep -nE '^[^#]*(^|[[:space:]])go build ' scripts/docker-build-check.sh | grep -v go-docker; then
 	fail "docker-build-check.sh builds with the host's go"
