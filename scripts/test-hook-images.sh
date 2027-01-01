@@ -50,8 +50,8 @@ git worktree add --quiet --detach "$tmp/wt" HEAD
 cp scripts/*.sh "$tmp/wt/scripts/"
 "$tmp/wt/scripts/go-docker.sh" git ls-files --error-unmatch go.mod >/dev/null ||
 	fail "go-docker.sh can't read a linked worktree"
-"$tmp/wt/scripts/tool.sh" goreleaser check >/dev/null 2>&1 ||
-	fail "goreleaser check fails in a linked worktree"
+out=$("$tmp/wt/scripts/tool.sh" goreleaser check 2>&1) ||
+	fail "goreleaser check fails in a linked worktree: $out"
 
 [ "$failed" = 0 ] || exit 1
 echo "hook images: ok"
