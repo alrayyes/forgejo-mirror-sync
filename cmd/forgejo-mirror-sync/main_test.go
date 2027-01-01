@@ -30,6 +30,13 @@ type scriptedRunner struct {
 	failCreate   map[string]bool // repo names whose CreateMirror call should error
 }
 
+// Capture answers tea the way `tea api -i` does: exit 0, status on stderr.
+func (s *scriptedRunner) Capture(ctx context.Context, name string, args ...string) ([]byte, []byte, error) {
+	out, err := s.Run(ctx, name, append(args[:1:1], args[2:]...)...)
+
+	return out, []byte("HTTP/2.0 200 OK\n"), err
+}
+
 func (s *scriptedRunner) Run(_ context.Context, name string, args ...string) ([]byte, error) {
 	switch {
 	case name == "gh":

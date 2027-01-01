@@ -60,6 +60,10 @@ the Markdown in your push, and all of it when `.ltex.json` or
 `scripts/lint-mechanics.sh` changed, so a push with no prose never starts the
 JVM. CI and `bun run lint:mechanics` check every document.
 
+`internal/forgejo` has a contract test that drives the real `tea` against a
+fake Forgejo. It skips when `tea` isn't on your `PATH`, which includes the
+pinned Go image; CI installs the `Dockerfile`'s version and fails without it.
+
 ```sh
 go build ./...              # host go — nothing to pin, doesn't need a matched version
 go vet ./...
@@ -116,7 +120,8 @@ redirected into the file.
   `internal/runner.Runner` interface rather than talking HTTP directly, so
   neither package ever handles a token — the CLI already authenticated on
   the host does, and that's also what makes both packages testable with a
-  fake `Runner` instead of a live network call.
+  fake `Runner` instead of a live network call. `tea api` exits 0 on an
+  HTTP error, so `internal/forgejo` reads the status it prints with `-i`.
 - `internal/confirm` is the interactive yes/no prompt, with the reader and
   writer injectable for tests.
 - `internal/config` holds the settings' shape, defaults and validation,

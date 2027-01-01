@@ -253,9 +253,15 @@ func writeDefaultConfig(out io.Writer, path, format string) error {
 	return nil
 }
 
+// commands is every way Run shells out: gh through Run, tea through Capture.
+type commands interface {
+	runner.Runner
+	forgejo.Runner
+}
+
 // Run does the actual work: list both sides, compute the plan, print it,
 // confirm, then act. r is injectable so tests never shell out for real.
-func Run(ctx context.Context, out io.Writer, in io.Reader, r runner.Runner, opts Options) error {
+func Run(ctx context.Context, out io.Writer, in io.Reader, r commands, opts Options) error {
 	githubRepos, err := (ghsource.Lister{Runner: r}).PublicRepos(ctx, opts.GitHubOwner)
 	if err != nil {
 		return fmt.Errorf("listing GitHub repos: %w", err)
