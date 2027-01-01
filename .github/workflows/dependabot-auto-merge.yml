@@ -24,7 +24,8 @@ jobs:
   auto-merge:
     # The author, never github.actor (whoever caused the last event), and only
     # a branch of this repository, never a fork's. A push by anyone else
-    # doesn't arm it, so a companion edit isn't merged behind its author.
+    # doesn't arm it, but doesn't disarm it either: run
+    # `gh pr merge --disable-auto` before adding a companion edit.
     if: >-
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
